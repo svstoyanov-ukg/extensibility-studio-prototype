@@ -18,6 +18,28 @@ export type RegistryAsset = {
   domain: string;
 };
 
+export type LabelConfig = {
+  text: string;
+  color: string;
+  font: string;
+  size: number;
+};
+
+export const UKG = {
+  sherpa: "#005151",
+  volt: "#E5FF1E",
+  turquoise: "#3AD7C5",
+  white: "#FFFFFF",
+  ink: "#0F2E2E",
+} as const;
+
+export const FONT_OPTIONS: { label: string; value: string }[] = [
+  { label: "DM Sans", value: "'DM Sans', sans-serif" },
+  { label: "Inter", value: "'Inter', sans-serif" },
+  { label: "Georgia", value: "Georgia, serif" },
+  { label: "Menlo (Mono)", value: "Menlo, monospace" },
+];
+
 export const REGISTRY_DOMAINS = [
   "Core HR",
   "Compensation",
@@ -381,8 +403,12 @@ ADMIN/HR VIEW:
 All three audiences access the same app. Use the design system.
 The UI should be 90% view with minimal actions (submit, approve/deny, that's it).`,
   refine: {
-    defaultColors: { primary: "#0063B1", success: "#2DA44E", warning: "#D29922", error: "#D1242F" },
-    defaultLabels: { ptoBalance: "Your PTO Balance", ptoType: "Type of Leave", submitButton: "Request Time Off" },
+    defaultColors: { primary: "#005151", success: "#3AD7C5", warning: "#E5FF1E", error: "#D1242F" },
+    defaultLabels: {
+      ptoBalance: { text: "Your PTO Balance", color: "#005151", font: "'DM Sans', sans-serif", size: 20 },
+      ptoType: { text: "Type of Leave", color: "#1E293B", font: "'DM Sans', sans-serif", size: 14 },
+      submitButton: { text: "Request Time Off", color: "#005151", font: "'DM Sans', sans-serif", size: 14 },
+    } as Record<"ptoBalance" | "ptoType" | "submitButton", LabelConfig>,
     defaultSpacing: "default",
   },
   test: {
@@ -391,7 +417,18 @@ The UI should be 90% view with minimal actions (submit, approve/deny, that's it)
       html: '<div class="pto-app">...</div>',
       css: ".pto-app { ... }",
       javascript: "function initPTOApp() { ... }",
-      manifest: '{ "name": "Global PTO", "version": "1.0.0" }',
+      manifest: JSON.stringify(
+        {
+          name: "Global PTO Request",
+          version: "1.0.0",
+          runtime: "ukg-extensibility-pages",
+          entry: "index.html",
+          roles: ["employee", "manager", "admin"],
+          theme: { primary: "#005151", accent: "#3AD7C5", highlight: "#E5FF1E", font: "DM Sans" },
+        },
+        null,
+        2
+      ),
     },
   },
 };

@@ -243,21 +243,21 @@ export function StageRegistry({ showContinue = true }: { showContinue?: boolean 
       {showContinue && (
         <div className="sticky bottom-0 flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg shadow-lg">
           <div className="flex items-center gap-3">
-            <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100 border-blue-200 shadow-none text-base px-3 py-1">
+            <Badge className="bg-[#005151]/10 text-[#005151] hover:bg-[#005151]/10 border-[#005151]/20 shadow-none text-base px-3 py-1">
               {selectedAssetIds.length} Selected
             </Badge>
             <span className="text-sm text-slate-600">
               {selectedAssetIds.length === 0
                 ? "Select one or more assets to build with."
-                : "Carry these assets into the prompt step."}
+                : "Carry these assets into the build step."}
             </span>
           </div>
           <Button
             onClick={() => setCurrentStage(2)}
             disabled={selectedAssetIds.length === 0}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-[#005151] hover:bg-[#003d3d]"
           >
-            Continue to Prompt <ArrowRight className="w-4 h-4 ml-2" />
+            Continue to Build <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
         </div>
       )}

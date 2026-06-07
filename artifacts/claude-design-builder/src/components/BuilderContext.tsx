@@ -1,5 +1,46 @@
 import { createContext, useContext, useState, ReactNode } from "react";
-import { MOCK_DATA, REGISTRY_ASSETS, RegistryAsset } from "@/data/mockData";
+import { MOCK_DATA, REGISTRY_ASSETS, RegistryAsset, LabelConfig } from "@/data/mockData";
+
+export type ChatMessage = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+};
+
+function seedMessages(prompt: string): ChatMessage[] {
+  return [
+    {
+      id: "m-intro",
+      role: "assistant",
+      content:
+        "I'll build your Global PTO Request app from the assets you selected. Here's the brief I'm working from:",
+    },
+    { id: "m-prompt", role: "user", content: prompt },
+    {
+      id: "m-build",
+      role: "assistant",
+      content:
+        "Done — I generated an Employee, Manager, and Admin experience wired to your PTO data model, balance function, and approval workflow.\n\nThe live preview is on the right. Click any label in the preview to edit its text, font, size, and color. Switch to the Assets tab to inspect the generated HTML, CSS, and JS that will be used in the build.",
+    },
+  ];
+}
+
+function mockReply(text: string): string {
+  const t = text.toLowerCase();
+  if (/(color|colour|theme|brand|teal|blue|yellow|volt|turquoise)/.test(t)) {
+    return "Updated the theme direction. You can fine-tune any element's color directly — click it in the preview and use the color picker in the floating editor.";
+  }
+  if (/(label|text|wording|copy|title|button|rename)/.test(t)) {
+    return "Got it. The fastest way to change copy is to click the label in the preview — you can edit the exact text, font, and size inline.";
+  }
+  if (/(font|typeface|typography)/.test(t)) {
+    return "I kept DM Sans as the default typeface. Click any label in the preview to switch its font per-element.";
+  }
+  if (/(role|manager|admin|employee|permission)/.test(t)) {
+    return "All three audiences (Employee, Manager, Admin) share the same app shell with role-scoped views. The preview shows the Employee view.";
+  }
+  return "Noted — I've folded that into the generated app. Review the live preview on the right, and click any label to refine it directly.";
+}
 
 export type PageDeployment = {
   id: string;
@@ -88,11 +129,16 @@ export type BuilderState = {
   prompt: string;
   setPrompt: (p: string) => void;
 
-  // Step 3 - Refine
+  // Step 2 - Build (conversation)
+  messages: ChatMessage[];
+  sendMessage: (content: string) => void;
+
+  // Step 2 - Build (design refinement)
   colors: { primary: string; success: string; warning: string; error: string };
   setColors: (c: any) => void;
-  labels: { ptoBalance: string; ptoType: string; submitButton: string };
+  labels: { ptoBalance: LabelConfig; ptoType: LabelConfig; submitButton: LabelConfig };
   setLabels: (l: any) => void;
+  updateLabel: (key: "ptoBalance" | "ptoType" | "submitButton", patch: Partial<LabelConfig>) => void;
   spacing: string;
   setSpacing: (s: string) => void;
 
@@ -190,9 +236,26 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(DEFAULT_SELECTED_ASSET_IDS);
   const [prompt, setPrompt] = useState(MOCK_DATA.prompt);
 
+  const [messages, setMessages] = useState<ChatMessage[]>(() => seedMessages(MOCK_DATA.prompt));
   const [colors, setColors] = useState(MOCK_DATA.refine.defaultColors);
   const [labels, setLabels] = useState(MOCK_DATA.refine.defaultLabels);
   const [spacing, setSpacing] = useState(MOCK_DATA.refine.defaultSpacing);
+
+  const sendMessage = (content: string) => {
+    const text = content.trim();
+    if (!text) return;
+    const stampId = Date.now();
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${stampId}`, role: "user", content: text },
+      { id: `a-${stampId}`, role: "assistant", content: mockReply(text) },
+    ]);
+  };
+
+  const updateLabel = (
+    key: "ptoBalance" | "ptoType" | "submitButton",
+    patch: Partial<LabelConfig>
+  ) => setLabels((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
 
   const toggleAsset = (id: string) => {
     setSelectedAssetIds((prev) =>
@@ -208,6 +271,7 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
     setCurrentStage(1);
     setSelectedAssetIds(DEFAULT_SELECTED_ASSET_IDS);
     setPrompt(MOCK_DATA.prompt);
+    setMessages(seedMessages(MOCK_DATA.prompt));
     setColors(MOCK_DATA.refine.defaultColors);
     setLabels(MOCK_DATA.refine.defaultLabels);
     setSpacing(MOCK_DATA.refine.defaultSpacing);
@@ -332,10 +396,13 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
         selectedAssets,
         prompt,
         setPrompt,
+        messages,
+        sendMessage,
         colors,
         setColors,
         labels,
         setLabels,
+        updateLabel,
         spacing,
         setSpacing,
         reset,
