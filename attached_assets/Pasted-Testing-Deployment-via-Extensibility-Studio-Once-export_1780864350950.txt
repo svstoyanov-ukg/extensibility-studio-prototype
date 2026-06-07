@@ -1,0 +1,163 @@
+Testing & Deployment via Extensibility Studio
+Once exported, the artifact follows your organization's standard Extensibility Studio pipeline. This is not part of the page builder—it's your existing infrastructure for quality, governance, and deployment.
+
+Test Center: Test Case Strategy
+Your QA/test team designs test cases using Extensibility Studio's Test Center, organized by test type:
+
+Unit Tests
+Test individual component logic and data bindings in isolation.
+
+Examples for Global PTO Request:
+
+Dropdown getAllowedPTOTypes returns correct values for each location
+Form validation rejects submission when balance < requested days
+Role-based visibility correctly hides/shows sections based on currentUser.role
+FaaS function error handling shows graceful error messages
+Coverage: UI logic, validation rules, data transformations
+
+Integration Tests
+Test interactions between page components and backend systems (FaaS, Rules Engine, Data Extensions, Workflows).
+
+Examples for Global PTO Request:
+
+Form submission → validatePTORequest rule → PTOApprovalProcess workflow → notification sent
+Manager approval → workflow updates request status → employee sees real-time status change
+New location added to Rules Engine → dropdown immediately includes new PTO types (no page redeploy)
+Rules Engine change (e.g., "max PTO days increased") → page validation logic respects new limit
+Coverage: FaaS function calls, Rules Engine constraints, Data Extension updates, Workflow execution
+
+E2E Tests
+Test complete user journeys across all three roles in realistic environments.
+
+Examples for Global PTO Request:
+
+Employee journey: Login → View balance → Submit request → See confirmation → Request moves to manager → See approval
+Manager journey: Login → See team pending requests → Filter by status → Approve request → Employee notified → Status updates
+Admin journey: Login → View all requests → Filter by location/status → Generate compliance report → Export data
+Coverage: Full workflows, data access controls, multi-step processes
+
+Data-Driven Tests
+Test edge cases and boundary conditions using test data sets.
+
+Examples for Global PTO Request:
+
+Employee with zero balance tries to submit → Validation error
+Employee in Germany requests US-only PTO type → Rules reject
+Manager with no team members sees empty table
+Admin views requests with 10,000+ historical records → Performance acceptable
+Concurrent submissions (two managers approving same request) → Conflict handling works
+Coverage: Business rule edge cases, data volume scenarios
+
+Accessibility & Compliance Tests
+Test WCAG AA compliance, keyboard navigation, screen reader support.
+
+Examples for Global PTO Request:
+
+All form inputs keyboard navigable
+Color contrast ratios meet WCAG AA
+Form labels properly associated with inputs
+Error messages announced to screen readers
+Multi-location compliance: Forms respect country-specific PTO regulations
+Coverage: WCAG 2.1 Level AA, data compliance
+
+Build & Deploy: Environment Management
+Extensibility Studio manages the build and deployment pipeline:
+
+Feature Branch (feature/global-pto-request)
+    ↓
+Build Artifact (global-pto-request-v1.0.0)
+├── Bundled HTML/CSS/JS
+├── Asset dependency manifest
+├── Feature toggle configuration
+└── Build logs & artifacts
+    ↓
+Deploy to Sandbox (non-prod test environment)
+├── Run Test Center test suite
+├── Validate asset bindings
+├── Check performance thresholds
+└── Generate coverage report
+    ↓
+Deploy to Staging (production-like environment)
+├── Final E2E testing
+├── Load testing (1000+ concurrent users)
+├── Stakeholder validation
+└── Sign-off gate
+    ↓
+Deploy to Production (Wednesday-Friday per Pro Suite schedule)
+├── Feature toggle OFF by default
+├── Deployment Version: 26.23.01
+├── Build history & rollback available
+└── Monitor error logs & performance
+Each environment maintains separate builds, dependencies, and test runs. Deployments are immutable and versioned.
+
+Test Center: Test Runs & Coverage
+Extensibility Studio tracks test execution and coverage:
+
+Sandbox Test Run Example:
+
+Test Run: global-pto-request-v1.0.0-sandbox-001
+├── Unit Tests: 24 passed, 0 failed (100% coverage)
+├── Integration Tests: 18 passed, 0 failed
+├── E2E Tests: 12 passed, 0 failed
+├── Data-Driven Tests: 42 scenarios passed, 0 failed
+├── Accessibility Tests: 8 passed, 0 failed
+├── Overall Coverage: 94% (code) + 98% (business logic)
+└── Performance: Page load 1.2s, Form submit 0.8s ✓
+
+Status: READY FOR STAGING
+Staging Test Run Example:
+
+Test Run: global-pto-request-v1.0.0-staging-001
+├── All tests from Sandbox
+├── Load Test: 1000 concurrent users, page load avg 1.3s
+├── Integration with live APIs: All FaaS functions responding
+├── Rules Engine: All constraints validated
+├── Workflow execution: 100 test submissions processed
+├── Data Access: No unauthorized access detected
+└── Compliance: All regulatory checks passed
+
+Status: APPROVED FOR PRODUCTION DEPLOYMENT
+Governance: Approvals & Audit Log
+Extensibility Studio enforces governance gates:
+
+Submission Checklist
+├── ✓ All tests passing (Sandbox + Staging)
+├── ✓ Code review approved
+├── ✓ Design review approved (UKG compliance)
+├── ✓ Security review completed
+├── ✓ Performance validated
+├── ✓ Compliance verified
+├── ✓ Product owner sign-off
+└── Ready to Submit
+
+Audit Trail
+├── [2026-06-07 14:32] Created: v1.0.0 by hris-specialist@company.com
+├── [2026-06-07 15:15] Sandbox tests: PASSED by qa-automation
+├── [2026-06-08 09:00] Code review: APPROVED by it-lead@company.com
+├── [2026-06-08 10:30] Design review: APPROVED by ux-team@company.com
+├── [2026-06-08 14:45] Staging tests: PASSED by qa-team
+├── [2026-06-08 16:00] Security review: APPROVED by security@company.com
+├── [2026-06-09 09:00] Product sign-off: APPROVED by hr-director@company.com
+└── [2026-06-09 10:15] Submitted for deployment by it-ops@company.com
+Submit for Review & Controlled Rollout
+Once all gates pass, submit for production deployment:
+
+Submit for Production Deployment
+├── Artifact: global-pto-request-v1.0.0
+├── Deployment Version: 26.23.01 (Pro Suite schedule)
+├── Feature Toggle: global-pto-request-v1 (OFF by default)
+├── Build: Immutable, tested artifact from Staging
+├── All Tests: PASSING
+├── Approvals: COMPLETE
+├── Compliance: VERIFIED
+└── Submit
+
+Deployment Status
+├── Production Deploy: Wednesday 2026-06-10, 09:00 EST
+├── Feature Toggle Schedule:
+│   ├── Week 1 (Jun 10): 10% pilot (HRIS team + test locations)
+│   ├── Week 2 (Jun 17): 50% rollout (US + EMEA)
+│   ├── Week 3 (Jun 24): 100% global rollout
+│   └── Rollback available anytime (immediate feature toggle OFF)
+├── Monitoring: Error rate, performance, adoption metrics
+└── Post-Deploy Review: Week 4

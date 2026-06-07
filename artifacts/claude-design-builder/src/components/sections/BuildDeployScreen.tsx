@@ -3,7 +3,8 @@ import { useBuilder, PageDeployment } from "../BuilderContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Puzzle, Table2, Files, RefreshCw, Plus, ChevronDown, CheckCircle2, XCircle } from "lucide-react";
+import { Puzzle, Table2, Files, RefreshCw, Plus, ChevronDown, CheckCircle2, XCircle, Rocket } from "lucide-react";
+import { DeploymentValidationModal } from "./DeploymentValidationModal";
 
 type RecordType = "extensions" | "extension-tables" | "pages";
 
@@ -97,13 +98,19 @@ function toBuildRecord(p: PageDeployment): BuildRecord {
 export function BuildDeployScreen() {
   const { pageDeployments } = useBuilder();
   const [recordType, setRecordType] = useState<RecordType>("pages");
+  const [validating, setValidating] = useState<BuildRecord | null>(null);
+  const [extraDeployed, setExtraDeployed] = useState<Set<string>>(new Set());
 
-  const records: BuildRecord[] =
+  const rawRecords: BuildRecord[] =
     recordType === "extensions"
       ? EXTENSION_BUILDS
       : recordType === "extension-tables"
       ? EXTENSION_TABLE_BUILDS
       : pageDeployments.map(toBuildRecord);
+
+  const records: BuildRecord[] = rawRecords.map((r) =>
+    extraDeployed.has(r.id) ? { ...r, deployed: true } : r
+  );
 
   const meta = SECTION_META[recordType];
 
@@ -161,16 +168,39 @@ export function BuildDeployScreen() {
         ) : (
           <div className="divide-y divide-slate-100">
             {records.map((record) => (
-              <BuildRow key={record.id} record={record} />
+              <BuildRow
+                key={record.id}
+                record={record}
+                onValidateDeploy={() => setValidating(record)}
+              />
             ))}
           </div>
         )}
       </div>
+
+      <DeploymentValidationModal
+        open={validating !== null}
+        onOpenChange={(o) => {
+          if (!o) setValidating(null);
+        }}
+        buildName={validating?.name ?? null}
+        onDeployed={() => {
+          if (validating) {
+            setExtraDeployed((prev) => new Set(prev).add(validating.id));
+          }
+        }}
+      />
     </div>
   );
 }
 
-function BuildRow({ record }: { record: BuildRecord }) {
+function BuildRow({
+  record,
+  onValidateDeploy,
+}: {
+  record: BuildRecord;
+  onValidateDeploy: () => void;
+}) {
   const succeeded = record.status === "Succeeded";
   return (
     <div className="px-5 py-4">
@@ -205,11 +235,19 @@ function BuildRow({ record }: { record: BuildRecord }) {
             </button>
           </div>
         </div>
-        {record.deployed && (
+        {record.deployed ? (
           <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 shrink-0 shadow-none">
             <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Deployed
           </Badge>
-        )}
+        ) : succeeded ? (
+          <Button
+            size="sm"
+            onClick={onValidateDeploy}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+          >
+            <Rocket className="w-3.5 h-3.5 mr-1.5" /> Validate &amp; Deploy
+          </Button>
+        ) : null}
       </div>
       {succeeded && record.deployed && (
         <div className="mt-3 ml-11 flex items-center gap-3 text-xs text-slate-500">

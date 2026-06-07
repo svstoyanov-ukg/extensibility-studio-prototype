@@ -1,0 +1,60 @@
+Context: We're building the Deployment UX for Extensibility Studio's governance pipeline. This prompt focuses specifically on Step 3: Validate and Deploy to Sandbox from the extension lifecycle.
+Current State:
+Extensions pass through a conformance gate before sandbox deployment. The conformance gate validates:
+
+All registry references are valid
+Agent guardrails are present and properly configured
+MCP server connectivity is verified
+Function code passes security scanning
+
+Once the gate passes, the extension is deployed to a sandbox environment where MCP slugs resolve to sandbox URLs.
+What to Build:
+Create a Deployment Status & Validation Dashboard with these sections:
+
+Conformance Gate Results Panel
+
+Display validation checks as they execute (real-time or polling):
+
+Registry reference validation (✓/✗)
+Agent guardrail verification (✓/✗)
+MCP server connectivity check (✓/✗)
+Function security scan (✓/✗)
+
+
+Show check duration and any error messages in a collapsible format
+Include a "Re-run Conformance" button for failed checks
+
+
+Deployment Progress Indicator
+
+Visual timeline or step indicator showing:
+
+Validating (current)
+Deploying to Sandbox (next)
+Ready for Testing (final)
+
+
+Current step should be highlighted/animated
+
+
+Sandbox Environment Details (post-deployment)
+
+Display resolved MCP server URLs (sandbox vs. production)
+Show sandbox endpoint URL where extension is accessible
+Include copy-to-clipboard buttons for key values
+
+
+Next Actions
+
+Once deployment succeeds, surface a prominent button: "Go to Sandbox Test Center"
+Include a link to deployment history/audit trail
+
+
+
+Design Considerations:
+
+Error states should be clear and actionable (e.g., "MCP Server X is unreachable — check connectivity")
+Use consistent visual language from your existing Extensibility Studio UI
+Assume the user understands the extension lifecycle; focus UX on clarity and action, not explanation
+
+Deliverable: Update the relevant component in your Replit app to implement this Step 3 experience. The component should integrate with your existing deployment flow and assume it receives validation results as props or via API response.
