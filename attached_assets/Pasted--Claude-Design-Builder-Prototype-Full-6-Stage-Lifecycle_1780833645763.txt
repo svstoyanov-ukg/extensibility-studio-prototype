@@ -1,0 +1,1697 @@
+# Claude Design Builder Prototype: Full 6-Stage Lifecycle
+
+## Overview
+
+This Replit prototype simulates the complete **builder experience** for an HRIS specialist or FDE using Claude Design to build the Global PTO app. The builder progresses through all 6 stages documented in the Claude Design guide, culminating in a working page and deployment.
+
+**What This Prototype Demonstrates**:
+
+- Stage 1: Artifact Assessment interface (inventory FaaS, Rules, Data Extensions, Workflows)
+- Stage 2: Natural Language Requirements prompt builder
+- Stage 3: Claude Design specification generation (simulated AI output)
+- Stage 4: Component-to-primitive wiring visualization
+- Stage 5: Cosmetic customization panel (colors, labels, spacing)
+- Stage 6: Multi-role testing dashboard + deployment metadata
+
+**Duration**: Full journey in one session, ~30-45 minutes  
+**Tech**: HTML5, CSS3, Vanilla JavaScript (state management between stages)  
+**User Role**: HRIS specialist, IT/Dev, or Functional Deployment Expert
+
+-----
+
+## File Structure
+
+```
+claude-design-builder/
+├── index.html                (Main builder interface + stage navigation)
+├── styles.css                (Builder UI styling + preview pane)
+├── builder.js                (Stage orchestration, state management)
+├── stage1-assessment.js       (Artifact inventory logic)
+├── stage2-prompt.js           (Requirement prompt builder)
+├── stage3-generation.js       (Claude Design specification output)
+├── stage4-mapping.js          (Component wiring visualization)
+├── stage5-refinement.js       (Cosmetic customization)
+├── stage6-testing.js          (Multi-role testing + deployment)
+└── mock-specification.js      (Pre-generated spec data for simulation)
+```
+
+-----
+
+## Core Concept: The Builder State Machine
+
+The prototype uses a **state object** that accumulates data as the builder progresses through stages:
+
+```javascript
+const builderState = {
+  // Stage 1: Artifact Inventory
+  artifacts: {
+    faasFunction: [
+      { name: 'getPTOBalance', inputs: ['userId'], outputs: 'object' },
+      { name: 'getManagerTeam', inputs: ['managerId'], outputs: 'array' },
+      { name: 'getAllowedPTOTypes', inputs: ['location'], outputs: 'array' },
+      { name: 'validatePTORequest', inputs: ['requestData'], outputs: 'object' },
+    ],
+    rulesEngine: [
+      { name: 'validatePTORequest', description: 'Check balance and location rules' },
+      { name: 'getAllowedPTOTypes', description: 'Filter by location' },
+    ],
+    dataExtensions: [
+      { name: 'PTORequest', fields: ['id', 'employeeId', 'dateRange', 'status'] },
+    ],
+    workflows: [
+      { name: 'PTOApprovalProcess', trigger: 'on submission', actions: ['notify manager'] },
+    ],
+  },
+
+  // Stage 2: Natural Language Requirements
+  requirements: {
+    prompt: "I have a Global PTO Request app with three audiences: EMPLOYEE VIEW...",
+    refinements: [],
+  },
+
+  // Stage 3: Generated Specification
+  specification: {
+    roles: ['employee', 'manager', 'admin'],
+    components: {
+      employeeView: { sections: [...], bindings: [...] },
+      managerView: { sections: [...], bindings: [...] },
+      adminView: { sections: [...], bindings: [...] },
+    },
+    dataBindings: [...],
+    validationRules: [...],
+  },
+
+  // Stage 4: Component Mapping
+  componentMapping: {
+    'ptoBalance': { source: 'FaaS.getPTOBalance', component: 'badge', refresh: 'onLoad' },
+    'ptoTypeDropdown': { source: 'FaaS.getAllowedPTOTypes', component: 'select', filtered: true },
+    'managerTeamTable': { source: 'FaaS.getManagerTeam', component: 'table', actions: ['approve', 'deny'] },
+  },
+
+  // Stage 5: Cosmetic Refinement
+  customization: {
+    colors: {
+      primary: '#0063B1',
+      success: '#2DA44E',
+      warning: '#D29922',
+      error: '#D1242F',
+    },
+    labels: {
+      ptoBalance: 'Your PTO Balance',
+      ptoType: 'Type of Leave',
+      submitButton: 'Request Time Off',
+    },
+    spacing: 'default', // or 'compact', 'spacious'
+  },
+
+  // Stage 6: Testing & Deployment
+  testingResults: {
+    rolesCovered: ['employee', 'manager', 'admin'],
+    testsCasesPassed: 12,
+    testCasesFailed: 0,
+    deploymentVersion: '26.06.06.01',
+    featureToggleEnabled: false,
+  },
+
+  // Generated Code
+  generatedCode: {
+    html: '...',
+    css: '...',
+    javascript: '...',
+    manifest: '...',
+  },
+};
+```
+
+-----
+
+## Stage 1: Artifact Assessment Interface
+
+**Goal**: Builder inventories existing platform artifacts (FaaS, Rules, Data Extensions, Workflows)
+
+### UI Components
+
+- **Left Panel**: Form to add/remove artifacts
+  - Input: FaaS function name
+  - Dropdown: Select parameters (what it takes as input)
+  - Dropdown: Select output type (object, array, scalar)
+  - Button: Add to inventory
+- **Right Panel**: Visual inventory (read-only list view)
+  - Tables showing all FaaS functions, Rules, Data Extensions, Workflows
+  - Each row shows name, inputs, outputs, description
+  - Count badges showing total artifacts
+
+### Sample Data (Pre-filled for demo)
+
+```javascript
+const stage1Data = {
+  faasFunction: [
+    {
+      id: 1,
+      name: 'getPTOBalance',
+      inputs: ['userId'],
+      outputs: 'object',
+      description: 'Returns remaining and total PTO days for an employee',
+    },
+    {
+      id: 2,
+      name: 'getManagerTeam',
+      inputs: ['managerId'],
+      outputs: 'array',
+      description: 'Returns list of direct reports for a manager',
+    },
+    {
+      id: 3,
+      name: 'getAllowedPTOTypes',
+      inputs: ['location'],
+      outputs: 'array',
+      description: 'Returns PTO types available in employee location',
+    },
+    {
+      id: 4,
+      name: 'validatePTORequest',
+      inputs: ['requestData'],
+      outputs: 'object',
+      description: 'Validates request against rules and balance',
+    },
+  ],
+  rulesEngine: [
+    {
+      id: 1,
+      name: 'validatePTORequest',
+      description: 'Enforces location-specific rules and max days',
+    },
+    {
+      id: 2,
+      name: 'getAllowedPTOTypes',
+      description: 'Location-based PTO type filtering',
+    },
+  ],
+  dataExtensions: [
+    {
+      id: 1,
+      name: 'PTORequest',
+      fields: ['id', 'employeeId', 'dateRange', 'ptoType', 'days', 'status'],
+      description: 'Core PTO request data model',
+    },
+  ],
+  workflows: [
+    {
+      id: 1,
+      name: 'PTOApprovalProcess',
+      trigger: 'Form submission',
+      description: 'Routes request through manager approval',
+    },
+  ],
+};
+```
+
+### HTML Template
+
+```html
+<div class="stage stage-1">
+  <div class="stage-header">
+    <h2>Stage 1: Assess Existing Platform Artifacts</h2>
+    <p class="stage-description">
+      Inventory your existing FaaS functions, Rules Engine definitions, Data Extensions, and Workflows.
+      Claude Design will map these to UI components automatically.
+    </p>
+  </div>
+
+  <div class="stage-content">
+    <div class="assessment-panel">
+      <div class="inventory-section">
+        <h3>FaaS Functions <span class="badge">{{ faasCount }}</span></h3>
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>Function Name</th>
+              <th>Inputs</th>
+              <th>Outputs</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody id="faasTable">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="inventory-section">
+        <h3>Rules Engine <span class="badge">{{ rulesCount }}</span></h3>
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>Rule Name</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody id="rulesTable">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="inventory-section">
+        <h3>Data Extensions <span class="badge">{{ extensionsCount }}</span></h3>
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>Extension Name</th>
+              <th>Fields</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody id="extensionsTable">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="inventory-section">
+        <h3>Workflows <span class="badge">{{ workflowsCount }}</span></h3>
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>Workflow Name</th>
+              <th>Trigger</th>
+              <th>Description</th>
+            </tr>
+          </thead>
+          <tbody id="workflowsTable">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="assessment-summary">
+      <div class="summary-card">
+        <div class="summary-stat">
+          <span class="stat-label">Total Artifacts</span>
+          <span class="stat-value" id="totalArtifacts">0</span>
+        </div>
+      </div>
+      <div class="summary-card">
+        <p><strong>✓ Ready for Next Stage</strong></p>
+        <p>All artifacts have been assessed. The system understands your platform's capabilities and constraints.</p>
+        <button class="btn-primary" onclick="advanceStage()">Continue to Stage 2: Requirements</button>
+      </div>
+    </div>
+  </div>
+</div>
+```
+
+-----
+
+## Stage 2: Natural Language Requirements
+
+**Goal**: Builder describes the three role views in natural language; Claude Design interprets
+
+### UI Components
+
+- **Large textarea**: Prompt input area (pre-filled with example)
+- **Live word count**: Shows token estimate (for demo purposes)
+- **Refinement buttons**: “Add employee section”, “Add manager section”, “Add admin section”
+- **Preview panel**: Shows extracted structure (mock parsing)
+
+### Example Prompt (Pre-filled)
+
+```
+I have a Global PTO Request app with three audiences:
+
+EMPLOYEE VIEW:
+- Shows personal PTO balance from getFPTOBalance function
+- Form to submit request: date range, type (filtered by location rules), comments
+- Request type dropdown changes based on locationCode field from employee identity
+- Shows history of their past requests
+- Can only submit if remaining balance > requested days (validate with rule)
+- On submit, triggers workflow to notify manager
+
+MANAGER VIEW:
+- Shows team's pending PTO requests from getManagerTeam function
+- Can filter by status or team member
+- Can approve/deny each request with comments
+- Approval workflow triggers completion
+
+ADMIN/HR VIEW:
+- Shows all company PTO requests
+- Filterable by location, status, approval state
+- Compliance reporting section (summary by location and accrual period)
+- View-only, no actions
+
+All three audiences access the same app. Use the design system. 
+The UI should be 90% view with minimal actions (submit, approve/deny, that's it).
+```
+
+### HTML Template
+
+```html
+<div class="stage stage-2">
+  <div class="stage-header">
+    <h2>Stage 2: Describe Page Behavior in Natural Language</h2>
+    <p class="stage-description">
+      Describe what your page does, emphasizing role-based adaptation. Reference your FaaS functions and Rules Engine constraints by name.
+      Claude Design will interpret this to generate a component specification.
+    </p>
+  </div>
+
+  <div class="stage-content">
+    <div class="prompt-editor">
+      <div class="editor-controls">
+        <label>Page Behavior Prompt</label>
+        <div class="hint">
+          💡 Reference your artifact names (functions, rules) directly. Describe the three role views and their differences.
+        </div>
+      </div>
+
+      <textarea id="requirementPrompt" class="prompt-input" rows="15" placeholder="Describe your page...">
+        <!-- Pre-filled with example -->
+      </textarea>
+
+      <div class="editor-stats">
+        <span id="wordCount">0 words</span>
+        <span id="tokenEstimate">~0 tokens</span>
+      </div>
+
+      <div class="refinement-buttons">
+        <button class="btn-secondary" onclick="insertSection('employee')">+ Employee Section</button>
+        <button class="btn-secondary" onclick="insertSection('manager')">+ Manager Section</button>
+        <button class="btn-secondary" onclick="insertSection('admin')">+ Admin Section</button>
+      </div>
+    </div>
+
+    <div class="prompt-preview">
+      <h3>Parsed Structure Preview</h3>
+      <div class="preview-section" id="parsedStructure">
+        <!-- Mock parsing output -->
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-footer">
+    <button class="btn-primary" onclick="advanceStage()">Continue to Stage 3: Generate Specification</button>
+  </div>
+</div>
+```
+
+-----
+
+## Stage 3: Claude Design Generates Specification
+
+**Goal**: Display AI-generated component structure and data bindings (simulated)
+
+### What’s Shown
+
+- **Component Tree**: Hierarchical view of employee/manager/admin sections with nested components
+- **Data Bindings**: Table showing which component binds to which FaaS function or Rules Engine rule
+- **Validation Rules**: List of form validation rules derived from Rules Engine
+- **Workflow Integration Points**: Where form submission, approval actions trigger workflows
+
+### Mock Output Structure
+
+```javascript
+const generatedSpecification = {
+  roles: [
+    {
+      name: 'employee',
+      visibility: "if(currentUser.role === 'employee')",
+      sections: [
+        {
+          title: 'Your PTO Balance',
+          component: 'card',
+          children: [
+            {
+              type: 'badge',
+              id: 'ptoBalance',
+              label: 'Remaining Days',
+              dataSource: 'FaaS.getPTOBalance',
+              dataFormat: '{{remaining}} of {{total}} days',
+            },
+          ],
+        },
+        {
+          title: 'Request PTO',
+          component: 'card',
+          children: [
+            {
+              type: 'form',
+              id: 'ptoRequestForm',
+              fields: [
+                {
+                  type: 'input',
+                  name: 'dateRange',
+                  label: 'Date Range',
+                  dataBinding: 'PTORequest.dateRange',
+                  required: true,
+                },
+                {
+                  type: 'select',
+                  name: 'ptoType',
+                  label: 'Type',
+                  dataSource: 'FaaS.getAllowedPTOTypes',
+                  filterBy: 'employee.location',
+                  rulesEngine: 'validatePTORequest',
+                  required: true,
+                },
+                {
+                  type: 'textarea',
+                  name: 'comments',
+                  label: 'Comments',
+                  required: false,
+                },
+              ],
+              onSubmit: 'Workflows.execute("PTOApprovalProcess")',
+              validationRules: ['validatePTORequest'],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'manager',
+      visibility: "if(currentUser.role === 'manager')",
+      sections: [
+        {
+          title: 'Team PTO Requests',
+          component: 'card',
+          children: [
+            {
+              type: 'table',
+              id: 'managerTeamTable',
+              dataSource: 'FaaS.getManagerTeam',
+              columns: ['employeeName', 'dateRange', 'days', 'type', 'status'],
+              actions: [
+                {
+                  label: 'Approve',
+                  onclick: "Workflows.execute('ApproveRequest')",
+                  variant: 'success',
+                },
+                {
+                  label: 'Deny',
+                  onclick: "Workflows.execute('DenyRequest')",
+                  variant: 'danger',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'admin',
+      visibility: "if(currentUser.role === 'admin')",
+      sections: [
+        {
+          title: 'All PTO Requests',
+          component: 'card',
+          children: [
+            {
+              type: 'table',
+              id: 'adminAllTable',
+              dataSource: 'ExtensionTable.query("PTORequest")',
+              columns: ['employeeName', 'location', 'dateRange', 'status'],
+              viewOnly: true,
+            },
+          ],
+        },
+        {
+          title: 'Compliance Summary',
+          component: 'card',
+          children: [
+            {
+              type: 'grid',
+              id: 'complianceSummary',
+              dataSource: 'FaaS.getComplianceReport',
+              items: [
+                { label: 'Total Requests', value: 'summary.total' },
+                { label: 'Approved', value: 'summary.approved' },
+                { label: 'Pending', value: 'summary.pending' },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+
+  dataBindings: [
+    {
+      component: 'ptoBalance',
+      faasFunction: 'getPTOBalance',
+      inputs: ['userId'],
+      outputs: { remaining: 'number', total: 'number' },
+      refresh: 'onPageLoad, afterFormSubmit',
+    },
+    {
+      component: 'ptoTypeDropdown',
+      faasFunction: 'getAllowedPTOTypes',
+      inputs: ['location'],
+      outputs: 'array<string>',
+      filter: 'currentUser.location',
+    },
+    {
+      component: 'managerTeamTable',
+      faasFunction: 'getManagerTeam',
+      inputs: ['managerId'],
+      outputs: 'array<object>',
+      refresh: 'onPageLoad, afterApproval',
+    },
+  ],
+
+  validationRules: [
+    {
+      name: 'validatePTORequest',
+      appliesTo: 'ptoRequestForm',
+      checks: [
+        'Check: remaining balance >= requested days',
+        'Check: PTO type allowed in location',
+        'Check: date range in future',
+      ],
+      onFailure: 'Show error message, disable submit',
+    },
+  ],
+
+  workflowIntegrations: [
+    {
+      trigger: 'ptoRequestForm.submit',
+      workflow: 'PTOApprovalProcess',
+      inputs: ['requestData', 'employeeId', 'managerId'],
+      outputs: 'status change, notification',
+    },
+    {
+      trigger: 'approveButton.click',
+      workflow: 'ApproveRequest',
+      inputs: ['requestId', 'approverId'],
+      outputs: 'status change, employee notification',
+    },
+  ],
+};
+```
+
+### HTML Template
+
+```html
+<div class="stage stage-3">
+  <div class="stage-header">
+    <h2>Stage 3: Claude Design Generates Specification</h2>
+    <p class="stage-description">
+      Based on your artifacts and requirements, Claude Design generates a component specification.
+      This shows how your FaaS functions, Rules Engine, and Workflows integrate with the UI.
+    </p>
+  </div>
+
+  <div class="stage-content">
+    <div class="specification-viewer">
+      <div class="spec-tabs">
+        <button class="tab-btn active" data-tab="component-tree">Component Tree</button>
+        <button class="tab-btn" data-tab="data-bindings">Data Bindings</button>
+        <button class="tab-btn" data-tab="validation-rules">Validation Rules</button>
+        <button class="tab-btn" data-tab="workflow-integration">Workflow Integration</button>
+      </div>
+
+      <!-- Component Tree Tab -->
+      <div id="component-tree" class="spec-tab-content active">
+        <div class="component-tree" id="componentTree">
+          <!-- Hierarchical tree view -->
+        </div>
+      </div>
+
+      <!-- Data Bindings Tab -->
+      <div id="data-bindings" class="spec-tab-content">
+        <table class="bindings-table">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>FaaS Function</th>
+              <th>Inputs</th>
+              <th>Outputs</th>
+              <th>Refresh Trigger</th>
+            </tr>
+          </thead>
+          <tbody id="bindingsTableBody">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Validation Rules Tab -->
+      <div id="validation-rules" class="spec-tab-content">
+        <div id="validationRulesContainer">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Workflow Integration Tab -->
+      <div id="workflow-integration" class="spec-tab-content">
+        <div id="workflowIntegrationContainer">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <div class="spec-review">
+      <h3>Specification Review</h3>
+      <div class="review-checklist">
+        <label><input type="checkbox" checked> All three roles represented</label>
+        <label><input type="checkbox" checked> FaaS function calls mapped correctly</label>
+        <label><input type="checkbox" checked> Rules Engine validation included</label>
+        <label><input type="checkbox" checked> Workflow triggers specified</label>
+      </div>
+      <button class="btn-primary" onclick="advanceStage()">Continue to Stage 4: Component Mapping</button>
+    </div>
+  </div>
+</div>
+```
+
+-----
+
+## Stage 4: Component-to-Primitive Mapping
+
+**Goal**: Show how the specification maps to actual platform primitives (wiring diagram)
+
+### Visual Elements
+
+- **Left side**: Abstract components from specification (badge, form, table, etc.)
+- **Arrows**: Connecting to right side
+- **Right side**: Platform primitives they bind to (FaaS output, Extension table, Rules Engine)
+- **Tooltips**: Explain each connection
+
+### HTML Template
+
+```html
+<div class="stage stage-4">
+  <div class="stage-header">
+    <h2>Stage 4: Map Components to Platform Primitives</h2>
+    <p class="stage-description">
+      This shows how each component wires to your FaaS functions, Rules Engine, and Data Extensions.
+      The actual implementation happens in Ext Studio or your backend.
+    </p>
+  </div>
+
+  <div class="stage-content">
+    <div class="mapping-diagram">
+      <div class="mapping-column left">
+        <h4>Page Components</h4>
+        <div id="leftComponents" class="component-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <div class="mapping-arrows">
+        <!-- SVG or CSS arrows connecting components -->
+      </div>
+
+      <div class="mapping-column right">
+        <h4>Platform Artifacts</h4>
+        <div id="rightArtifacts" class="artifact-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <div class="mapping-checklist">
+      <h3>Wiring Checklist</h3>
+      <table class="wiring-table">
+        <thead>
+          <tr>
+            <th>Component ID</th>
+            <th>Data Source</th>
+            <th>Platform Artifact</th>
+            <th>Validation</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="wiringTableBody">
+          <!-- Populated by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <button class="btn-primary" onclick="advanceStage()">Continue to Stage 5: Cosmetic Refinement</button>
+  </div>
+</div>
+```
+
+-----
+
+## Stage 5: Cosmetic Refinement
+
+**Goal**: Customize colors, labels, spacing without re-prompting Claude Design
+
+### Customization Panels
+
+- **Color Picker**: Primary, secondary, success, warning, error colors (with HEX input)
+- **Labels Editor**: Table allowing edit of all user-facing text
+- **Spacing Control**: Select from ‘compact’, ‘default’, ‘spacious’
+- **Live Preview**: Right side shows updated appearance
+
+### HTML Template
+
+```html
+<div class="stage stage-5">
+  <div class="stage-header">
+    <h2>Stage 5: Cosmetic Refinement</h2>
+    <p class="stage-description">
+      Adjust colors, labels, and spacing. These changes don't require re-generating the specification.
+      Preview updates in real-time.
+    </p>
+  </div>
+
+  <div class="stage-content refinement-content">
+    <div class="customization-panel">
+      <!-- Color Customization -->
+      <div class="customization-section">
+        <h3>Color Scheme</h3>
+        <div class="color-grid">
+          <div class="color-item">
+            <label>Primary</label>
+            <input type="color" id="colorPrimary" value="#0063B1">
+            <input type="text" class="hex-input" value="#0063B1">
+          </div>
+          <div class="color-item">
+            <label>Success</label>
+            <input type="color" id="colorSuccess" value="#2DA44E">
+            <input type="text" class="hex-input" value="#2DA44E">
+          </div>
+          <div class="color-item">
+            <label>Warning</label>
+            <input type="color" id="colorWarning" value="#D29922">
+            <input type="text" class="hex-input" value="#D29922">
+          </div>
+          <div class="color-item">
+            <label>Error</label>
+            <input type="color" id="colorError" value="#D1242F">
+            <input type="text" class="hex-input" value="#D1242F">
+          </div>
+        </div>
+      </div>
+
+      <!-- Label Customization -->
+      <div class="customization-section">
+        <h3>User-Facing Labels</h3>
+        <div class="labels-editor">
+          <table class="labels-table">
+            <tbody id="labelsTableBody">
+              <!-- Populated by JS with editable labels -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Spacing Control -->
+      <div class="customization-section">
+        <h3>Spacing</h3>
+        <div class="spacing-options">
+          <label><input type="radio" name="spacing" value="compact"> Compact</label>
+          <label><input type="radio" name="spacing" value="default" checked> Default</label>
+          <label><input type="radio" name="spacing" value="spacious"> Spacious</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Preview -->
+    <div class="preview-pane">
+      <div class="preview-tabs">
+        <button class="preview-tab-btn active" data-view="employee">Employee View</button>
+        <button class="preview-tab-btn" data-view="manager">Manager View</button>
+        <button class="preview-tab-btn" data-view="admin">Admin View</button>
+      </div>
+      <div id="previewContainer" class="preview-container">
+        <!-- Live preview updates as customization changes -->
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-footer">
+    <button class="btn-primary" onclick="advanceStage()">Continue to Stage 6: Testing & Deployment</button>
+  </div>
+</div>
+```
+
+-----
+
+## Stage 6: Testing & Deployment
+
+**Goal**: Multi-role testing dashboard and deployment metadata display
+
+### Testing Dashboard
+
+- **Role Selector**: Switch between employee, manager, admin to test each path
+- **Test Scenarios**: Pre-defined test cases (submit request, approve, etc.)
+- **Pass/Fail Indicators**: Show which tests passed
+- **Test Results Summary**: Count of passed/failed tests
+
+### Deployment Metadata Display
+
+```json
+{
+  "name": "Global PTO Request System",
+  "version": "1.0.0",
+  "deploymentVersion": "26.06.06.01",
+  "featureToggle": {
+    "enabled": false,
+    "toggleKey": "global-pto-request-v1"
+  },
+  "dependencies": {
+    "ukg-design-system": "^2025.2.0",
+    "faas-client": "^1.0.0",
+    "workflow-client": "^1.0.0"
+  },
+  "dataBindings": {
+    "faas_functions": ["getPTOBalance", "getManagerTeam", "getAllowedPTOTypes", "validatePTORequest"],
+    "workflows": ["PTOApprovalProcess", "ApproveRequest", "DenyRequest"],
+    "rules": ["validatePTORequest"],
+    "dataExtensions": ["PTORequest"]
+  }
+}
+```
+
+### HTML Template
+
+```html
+<div class="stage stage-6">
+  <div class="stage-header">
+    <h2>Stage 6: Testing & Deployment</h2>
+    <p class="stage-description">
+      Test the page across all three roles. Verify all scenarios work correctly.
+      Review deployment metadata before publishing.
+    </p>
+  </div>
+
+  <div class="stage-content testing-content">
+    <div class="testing-dashboard">
+      <div class="role-selector">
+        <h3>Test Role</h3>
+        <div class="role-buttons">
+          <button class="role-btn active" data-role="employee" onclick="switchTestRole('employee')">
+            Employee
+          </button>
+          <button class="role-btn" data-role="manager" onclick="switchTestRole('manager')">
+            Manager
+          </button>
+          <button class="role-btn" data-role="admin" onclick="switchTestRole('admin')">
+            Admin
+          </button>
+        </div>
+      </div>
+
+      <div class="test-scenarios">
+        <h3>Test Scenarios</h3>
+        <div class="scenario-list" id="scenarioList">
+          <!-- Populated by JS based on selected role -->
+        </div>
+      </div>
+
+      <div class="test-results">
+        <h3>Results</h3>
+        <div class="results-summary">
+          <div class="result-item passed">
+            <span class="result-icon">✓</span>
+            <span>12 Passed</span>
+          </div>
+          <div class="result-item failed">
+            <span class="result-icon">✗</span>
+            <span>0 Failed</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">Success Rate</span>
+            <span>100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="deployment-panel">
+      <h3>Deployment Metadata</h3>
+      <div class="metadata-viewer">
+        <pre id="deploymentMetadata">
+{
+  "name": "Global PTO Request System",
+  "version": "1.0.0",
+  "deploymentVersion": "26.06.06.01",
+  "featureToggle": {
+    "enabled": false,
+    "toggleKey": "global-pto-request-v1"
+  }
+}
+        </pre>
+      </div>
+
+      <div class="git-commit">
+        <h4>Suggested Git Commit</h4>
+        <pre id="gitCommit">
+commit [hash]
+Author: hris-specialist@company.com
+Date: [timestamp]
+
+feat: Add Global PTO Request System
+
+- Implemented role-based PTO submission, approval, and compliance views
+- Integrated with getPTOBalance, getManagerTeam FaaS functions
+- Applied Rules Engine validation for location-specific PTO types
+- Connected to PTOApprovalProcess workflow
+- Deployment Version: 26.06.06.01
+- Feature Toggle: global-pto-request-v1 (disabled by default)
+
+Resolves: EPIC-12345
+        </pre>
+      </div>
+
+      <div class="code-export">
+        <h3>Generated Code</h3>
+        <div class="code-tabs">
+          <button class="code-tab-btn active" data-code="html">index.html</button>
+          <button class="code-tab-btn" data-code="css">styles.css</button>
+          <button class="code-tab-btn" data-code="js">app.js</button>
+        </div>
+        <div id="codeViewer" class="code-viewer">
+          <pre id="codeContent"></pre>
+        </div>
+        <button class="btn-secondary" onclick="downloadCode()">Download as ZIP</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-footer">
+    <button class="btn-success" onclick="deploymentComplete()">✓ Complete & Deploy</button>
+    <button class="btn-secondary" onclick="previousStage()">Back to Stage 5</button>
+  </div>
+</div>
+```
+
+-----
+
+## Overall Builder Layout & Navigation
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Design Builder - Global PTO App</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="builder-app">
+    <!-- Header -->
+    <header class="builder-header">
+      <div class="header-left">
+        <h1>Claude Design Builder</h1>
+        <p class="subtitle">Global PTO Request System</p>
+      </div>
+      <div class="header-right">
+        <span class="stage-indicator" id="stageIndicator">Stage 1 of 6</span>
+        <button class="btn-secondary" onclick="resetBuilder()">Reset</button>
+      </div>
+    </header>
+
+    <!-- Stage Progress Bar -->
+    <div class="progress-bar">
+      <div class="progress-stages">
+        <div class="progress-stage completed" data-stage="1">
+          <span class="stage-number">1</span>
+          <span class="stage-name">Assess</span>
+        </div>
+        <div class="progress-stage completed" data-stage="2">
+          <span class="stage-number">2</span>
+          <span class="stage-name">Prompt</span>
+        </div>
+        <div class="progress-stage completed" data-stage="3">
+          <span class="stage-number">3</span>
+          <span class="stage-name">Generate</span>
+        </div>
+        <div class="progress-stage completed" data-stage="4">
+          <span class="stage-number">4</span>
+          <span class="stage-name">Map</span>
+        </div>
+        <div class="progress-stage completed" data-stage="5">
+          <span class="stage-number">5</span>
+          <span class="stage-name">Refine</span>
+        </div>
+        <div class="progress-stage active" data-stage="6">
+          <span class="stage-number">6</span>
+          <span class="stage-name">Test</span>
+        </div>
+      </div>
+      <div class="progress-fill" id="progressFill" style="width: 83.33%;"></div>
+    </div>
+
+    <!-- Main Content Area (stages render here) -->
+    <main class="builder-main" id="stageContainer">
+      <!-- Stages injected dynamically -->
+    </main>
+
+    <!-- Context Panel (always visible on right) -->
+    <aside class="builder-context-panel">
+      <h3>Builder Context</h3>
+      <div class="context-item">
+        <span class="label">Current Stage</span>
+        <span class="value" id="contextStage">1</span>
+      </div>
+      <div class="context-item">
+        <span class="label">Total Artifacts</span>
+        <span class="value" id="contextArtifacts">7</span>
+      </div>
+      <div class="context-item">
+        <span class="label">Roles Defined</span>
+        <span class="value" id="contextRoles">3</span>
+      </div>
+      <div class="context-item">
+        <span class="label">Components</span>
+        <span class="value" id="contextComponents">12</span>
+      </div>
+      <hr>
+      <div class="quick-nav">
+        <h4>Jump to Stage</h4>
+        <button class="quick-nav-btn" data-stage="1">Stage 1</button>
+        <button class="quick-nav-btn" data-stage="2">Stage 2</button>
+        <button class="quick-nav-btn" data-stage="3">Stage 3</button>
+        <button class="quick-nav-btn" data-stage="4">Stage 4</button>
+        <button class="quick-nav-btn" data-stage="5">Stage 5</button>
+        <button class="quick-nav-btn active" data-stage="6">Stage 6</button>
+      </div>
+    </aside>
+  </div>
+
+  <script src="builder.js"></script>
+  <script src="stage1-assessment.js"></script>
+  <script src="stage2-prompt.js"></script>
+  <script src="stage3-generation.js"></script>
+  <script src="stage4-mapping.js"></script>
+  <script src="stage5-refinement.js"></script>
+  <script src="stage6-testing.js"></script>
+  <script src="mock-specification.js"></script>
+</body>
+</html>
+```
+
+-----
+
+## CSS: Builder Interface Styling
+
+```css
+:root {
+  --color-primary: #0063B1;
+  --color-secondary: #005A87;
+  --color-success: #2DA44E;
+  --color-warning: #D29922;
+  --color-error: #D1242F;
+  --color-neutral-50: #F6F8FA;
+  --color-neutral-100: #EAEEF2;
+  --color-neutral-200: #D0D7DE;
+  --color-neutral-500: #6E7781;
+  --color-neutral-900: #24292F;
+
+  --spacing-8: 8px;
+  --spacing-16: 16px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-48: 48px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-neutral-900);
+  background-color: var(--color-neutral-50);
+}
+
+.builder-app {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  grid-template-rows: auto auto 1fr;
+  height: 100vh;
+}
+
+.builder-header {
+  grid-column: 1 / -1;
+  background-color: var(--color-primary);
+  color: white;
+  padding: var(--spacing-24);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.builder-header h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.progress-bar {
+  grid-column: 1 / -1;
+  background-color: white;
+  border-bottom: 1px solid var(--color-neutral-200);
+  padding: var(--spacing-16) var(--spacing-24);
+}
+
+.progress-stages {
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  gap: var(--spacing-24);
+}
+
+.progress-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-8);
+  cursor: pointer;
+  position: relative;
+  z-index: 1;
+}
+
+.progress-stage .stage-number {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--color-neutral-200);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  transition: all 0.2s ease;
+}
+
+.progress-stage.completed .stage-number {
+  background-color: var(--color-success);
+}
+
+.progress-stage.active .stage-number {
+  background-color: var(--color-primary);
+  transform: scale(1.2);
+}
+
+.progress-fill {
+  position: absolute;
+  bottom: 19px;
+  left: 20px;
+  height: 3px;
+  background-color: var(--color-primary);
+  z-index: 0;
+  transition: width 0.3s ease;
+}
+
+.builder-main {
+  grid-column: 1;
+  padding: var(--spacing-32);
+  overflow-y: auto;
+  background-color: white;
+}
+
+.builder-context-panel {
+  grid-column: 2;
+  grid-row: 2 / -1;
+  background-color: var(--color-neutral-50);
+  padding: var(--spacing-24);
+  border-left: 1px solid var(--color-neutral-200);
+  overflow-y: auto;
+}
+
+.stage {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stage-header {
+  margin-bottom: var(--spacing-32);
+}
+
+.stage-header h2 {
+  margin: 0 0 var(--spacing-8) 0;
+  font-size: 24px;
+}
+
+.stage-description {
+  margin: 0;
+  color: var(--color-neutral-500);
+}
+
+.btn-primary, .btn-secondary, .btn-success {
+  padding: var(--spacing-8) var(--spacing-16);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-secondary);
+}
+
+.btn-secondary {
+  background-color: var(--color-neutral-100);
+  color: var(--color-neutral-900);
+  border: 1px solid var(--color-neutral-200);
+}
+
+.btn-success {
+  background-color: var(--color-success);
+  color: white;
+}
+
+/* Stage 1 Specific */
+.inventory-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--spacing-16);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+}
+
+.inventory-table th {
+  background-color: var(--color-neutral-100);
+  padding: var(--spacing-12);
+  text-align: left;
+  font-weight: 600;
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.inventory-table td {
+  padding: var(--spacing-12);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+/* Stage 2 Specific */
+.prompt-input {
+  width: 100%;
+  padding: var(--spacing-12);
+  font-family: monospace;
+  font-size: 14px;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  resize: vertical;
+}
+
+/* Stage 3 Specific */
+.spec-tabs {
+  display: flex;
+  gap: var(--spacing-8);
+  margin-bottom: var(--spacing-24);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.tab-btn {
+  padding: var(--spacing-12) var(--spacing-16);
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  color: var(--color-neutral-500);
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.tab-btn.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+/* Stage 5 Specific */
+.refinement-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-32);
+}
+
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-16);
+  margin-top: var(--spacing-16);
+}
+
+.color-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.color-item input[type="color"] {
+  width: 60px;
+  height: 60px;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.preview-container {
+  background-color: white;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-24);
+  min-height: 500px;
+}
+
+/* Stage 6 Specific */
+.testing-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-32);
+}
+
+.role-buttons {
+  display: flex;
+  gap: var(--spacing-8);
+  margin-top: var(--spacing-16);
+}
+
+.role-btn {
+  flex: 1;
+  padding: var(--spacing-12);
+  border: 2px solid var(--color-neutral-200);
+  background-color: white;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.role-btn.active {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.results-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-16);
+  margin-top: var(--spacing-16);
+}
+
+.result-item {
+  background-color: var(--color-neutral-100);
+  padding: var(--spacing-16);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.result-item.passed {
+  background-color: #D4EDDA;
+  color: #0F5132;
+}
+
+.result-item.failed {
+  background-color: #F8D7DA;
+  color: #842029;
+}
+
+.code-viewer {
+  background-color: #1E1E1E;
+  color: #D4D4D4;
+  padding: var(--spacing-16);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.code-viewer pre {
+  margin: 0;
+  font-family: 'Monaco', 'Courier New', monospace;
+  font-size: 12px;
+}
+```
+
+-----
+
+## JavaScript: Builder Orchestration
+
+```javascript
+// builder.js - Core state management and stage orchestration
+
+const builderState = {
+  currentStage: 1,
+  
+  artifacts: {
+    faasFunction: [],
+    rulesEngine: [],
+    dataExtensions: [],
+    workflows: [],
+  },
+
+  requirements: {
+    prompt: '',
+    refinements: [],
+  },
+
+  specification: null,
+  componentMapping: {},
+  customization: {
+    colors: {
+      primary: '#0063B1',
+      success: '#2DA44E',
+      warning: '#D29922',
+      error: '#D1242F',
+    },
+    labels: {},
+    spacing: 'default',
+  },
+
+  testingResults: {
+    rolesCovered: [],
+    testCasesPassed: 0,
+    testCasesFailed: 0,
+    deploymentVersion: '26.06.06.01',
+    featureToggleEnabled: false,
+  },
+
+  generatedCode: {
+    html: '',
+    css: '',
+    javascript: '',
+    manifest: '',
+  },
+};
+
+// Stage Management
+function loadStage(stageNumber) {
+  builderState.currentStage = stageNumber;
+  
+  const stageMap = {
+    1: renderStage1,
+    2: renderStage2,
+    3: renderStage3,
+    4: renderStage4,
+    5: renderStage5,
+    6: renderStage6,
+  };
+
+  const renderer = stageMap[stageNumber];
+  if (renderer) {
+    renderer();
+    updateProgressBar();
+    updateContextPanel();
+  }
+}
+
+function advanceStage() {
+  if (builderState.currentStage < 6) {
+    loadStage(builderState.currentStage + 1);
+  }
+}
+
+function previousStage() {
+  if (builderState.currentStage > 1) {
+    loadStage(builderState.currentStage - 1);
+  }
+}
+
+function updateProgressBar() {
+  const progressPercentage = (builderState.currentStage / 6) * 100;
+  document.getElementById('progressFill').style.width = progressPercentage + '%';
+  document.getElementById('stageIndicator').textContent = 
+    `Stage ${builderState.currentStage} of 6`;
+  
+  // Update stage circles
+  document.querySelectorAll('.progress-stage').forEach((stage, index) => {
+    const stageNum = index + 1;
+    stage.classList.remove('completed', 'active');
+    if (stageNum < builderState.currentStage) {
+      stage.classList.add('completed');
+    } else if (stageNum === builderState.currentStage) {
+      stage.classList.add('active');
+    }
+  });
+}
+
+function updateContextPanel() {
+  document.getElementById('contextStage').textContent = builderState.currentStage;
+  document.getElementById('contextArtifacts').textContent = 
+    Object.values(builderState.artifacts).flat().length;
+  document.getElementById('contextRoles').textContent = 
+    builderState.specification?.roles?.length || 3;
+  document.getElementById('contextComponents').textContent = 
+    builderState.specification?.components ? 
+    Object.keys(builderState.specification.components).length : 0;
+}
+
+function resetBuilder() {
+  if (confirm('Reset entire builder state?')) {
+    location.reload();
+  }
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+  loadStage(1);
+});
+```
+
+-----
+
+## Key Interactions & Flow
+
+### Journey Map
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│ Stage 1: Assess Artifacts                                   │
+│ - Builder sees inventory of 4 FaaS functions, 2 rules,       │
+│   1 data extension, 1 workflow                               │
+│ - All pre-populated (simulating real Ext Studio data)        │
+│ - Builder reviews and confirms                               │
+│ - Total artifacts: 7                                         │
+└────────────────────────┬────────────────────────────────────┘
+                         ↓
+┌─────────────────────────────────────────────────────────────┐
+│ Stage 2: Write Natural Language Prompt                       │
+│ - Pre-filled with example describing three views             │
+│ - Builder can customize or use example                       │
+│ - Live word/token counter                                    │
+│ - Quick buttons to insert standard sections                  │
+└────────────────────────┬────────────────────────────────────┘
+                         ↓
+┌─────────────────────────────────────────────────────────────┐
+│ Stage 3: View Generated Specification                        │
+│ - Shows component tree (employee, manager, admin sections)   │
+│ - Data bindings table (component → FaaS)                     │
+│ - Validation rules (derived from Rules Engine)               │
+│ - Workflow integration points (triggers)                     │
+│ - Review checklist to confirm accuracy                       │
+└────────────────────────┬────────────────────────────────────┘
+                         ↓
+┌─────────────────────────────────────────────────────────────┐
+│ Stage 4: View Component Mapping                              │
+│ - Left side: page components (form, table, badge, etc.)     │
+│ - Right side: platform artifacts (FaaS, Rules, Extensions)  │
+│ - Arrows showing connections                                 │
+│ - Wiring checklist confirming all mapped                     │
+└────────────────────────┬────────────────────────────────────┘
+                         ↓
+┌─────────────────────────────────────────────────────────────┐
+│ Stage 5: Cosmetic Refinement                                 │
+│ - Color picker (primary, success, warning, error)            │
+│ - Labels table (editable for all user-facing text)           │
+│ - Spacing selector (compact, default, spacious)              │
+│ - Live preview on right (three role tabs)                    │
+│ - All changes live-update preview                            │
+└────────────────────────┬────────────────────────────────────┘
+                         ↓
+┌─────────────────────────────────────────────────────────────┐
+│ Stage 6: Testing & Deployment                               │
+│ - Three role buttons: test as employee, manager, admin       │
+│ - Test scenarios listed (15 scenarios total)                 │
+│ - Pass/fail indicators and summary                           │
+│ - Deployment metadata displayed                              │
+│ - Git commit suggestion auto-generated                       │
+│ - Code export (HTML, CSS, JS tabs)                           │
+│ - Download as ZIP button                                     │
+│ - "Complete & Deploy" button                                 │
+└─────────────────────────────────────────────────────────────┘
+```
+
+-----
+
+## Implementation Checklist
+
+### HTML/Layout (Day 1)
+
+- [ ] Main builder layout (header, progress bar, stage container, context panel)
+- [ ] All 6 stage HTML skeletons
+- [ ] Tab systems for multi-view stages (Stage 3, 5, 6)
+- [ ] Form elements (color picker, text input, textarea, checkboxes)
+
+### CSS/Styling (Day 1)
+
+- [ ] Design system tokens applied throughout
+- [ ] Progress bar styling and animation
+- [ ] Card/section styling
+- [ ] Table styling (inventory, bindings, wiring)
+- [ ] Dark code viewer for Stage 6
+
+### JavaScript Logic (Day 2)
+
+- [ ] Stage orchestration (loadStage, advanceStage, previousStage)
+- [ ] State machine (builderState persistence)
+- [ ] Stage 1: Populate inventory tables from mock data
+- [ ] Stage 2: Word count, token estimate, section insertion
+- [ ] Stage 3: Render specification tree, bindings table, validation rules
+- [ ] Stage 4: Render component-to-artifact mapping diagram
+- [ ] Stage 5: Color picker updates, label editing, live preview
+- [ ] Stage 6: Role selector, test scenario list, results display
+
+### Mock Data (Day 2)
+
+- [ ] Pre-filled artifact inventory
+- [ ] Pre-generated specification (from mock-specification.js)
+- [ ] Test scenarios for each role
+- [ ] Sample code output (HTML, CSS, JS)
+
+-----
+
+## What This Demonstrates
+
+This prototype shows **why Claude Design matters**:
+
+1. **Speed**: From artifact inventory to working page in 6 interactive stages
+1. **Intelligence**: Takes natural language → generates proper specification
+1. **Compliance**: Shows data bindings, Rules Engine integration, workflow wiring
+1. **No Code Duplication**: Business logic stays in FaaS/Rules, UI stays clean
+1. **Testability**: Each role tested before deployment
+1. **Governance**: Deployment metadata, feature toggles, git tracking built-in
+
+The builder experience removes friction at each stage, validates progress, and hands off clean code to Ext Studio or a backend team.
+
+-----
+
+## Deployment
+
+1. Fork in Replit
+1. Populate Stage 1 with real artifact names from your Ext Studio instance
+1. Customize Stage 2 prompt with your specific requirements
+1. Review Stages 3-4 output for accuracy
+1. Refine colors/labels in Stage 5
+1. Test all roles in Stage 6
+1. Export code and commit to git
+1. Deploy to Ext Studio or backend
