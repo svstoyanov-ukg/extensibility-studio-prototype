@@ -1,0 +1,52 @@
+import { useNavigation, SectionId } from "../NavigationContext";
+import { PagesScreen } from "./PagesScreen";
+import { RuleManagerScreen } from "./RuleManagerScreen";
+import { PlaceholderScreen } from "./PlaceholderScreen";
+import {
+  LayoutGrid,
+  Puzzle,
+  Bot,
+  FunctionSquare,
+  Table2,
+  GitBranch,
+  LayoutPanelTop,
+  Network,
+  PlayCircle,
+  Boxes,
+  History,
+  Bell,
+  BarChart3,
+  Store,
+  Settings,
+} from "lucide-react";
+
+const PLACEHOLDERS: Record<
+  Exclude<SectionId, "asset-registry" | "pages" | "rule-manager">,
+  { title: string; description: string; icon: typeof LayoutGrid }
+> = {
+  home: { title: "Home", description: "Your Extensibility Studio overview and recent activity.", icon: LayoutGrid },
+  extensions: { title: "Extensions", description: "Manage and version the extensions you build on the platform.", icon: Puzzle },
+  "ai-agents": { title: "AI Agents", description: "Design autonomous agents that act across your data and workflows.", icon: Bot },
+  functions: { title: "Functions", description: "Author serverless functions (FaaS) that power your extensions.", icon: FunctionSquare },
+  "extension-tables": { title: "Extension Tables", description: "Define custom tables that extend the core data model.", icon: Table2 },
+  pipelines: { title: "Pipelines", description: "Move and transform data between systems on a schedule.", icon: GitBranch },
+  "custom-views": { title: "Custom Views", description: "Compose tailored views over your unified data context.", icon: LayoutPanelTop },
+  "unified-data-context": { title: "Unified Data Context", description: "Explore the connected graph of people, time, and pay data.", icon: Network },
+  executions: { title: "Executions", description: "Monitor live and historical runs of workflows and functions.", icon: PlayCircle },
+  environments: { title: "Environments", description: "Manage development, staging, and production targets.", icon: Boxes },
+  "release-history": { title: "Release History", description: "Audit every deployment and roll back when needed.", icon: History },
+  notifications: { title: "Notifications", description: "Configure alerts for executions, approvals, and incidents.", icon: Bell },
+  analytics: { title: "Analytics", description: "Measure adoption and performance across your extensions.", icon: BarChart3 },
+  marketplace: { title: "Marketplace", description: "Discover and install pre-built extensions and assets.", icon: Store },
+  settings: { title: "Settings", description: "Manage workspace preferences, members, and access.", icon: Settings },
+};
+
+export function SectionRenderer() {
+  const { activeSection } = useNavigation();
+
+  if (activeSection === "pages") return <PagesScreen />;
+  if (activeSection === "rule-manager") return <RuleManagerScreen />;
+
+  const meta = PLACEHOLDERS[activeSection as keyof typeof PLACEHOLDERS];
+  return <PlaceholderScreen title={meta.title} description={meta.description} icon={meta.icon} />;
+}

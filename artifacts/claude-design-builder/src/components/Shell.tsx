@@ -1,5 +1,8 @@
 import { useBuilder } from "./BuilderContext";
+import { useNavigation } from "./NavigationContext";
 import { Sidebar } from "./Sidebar";
+import { StageRenderer } from "./stages/StageRenderer";
+import { SectionRenderer } from "./sections/SectionRenderer";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { CheckCircle2, ChevronLeft, ChevronRight, Boxes, Layers } from "lucide-react";
@@ -7,8 +10,87 @@ import { cn } from "@/lib/utils";
 
 const STAGES = ["Registry", "Prompt", "Refine", "Test"];
 
-export function Shell({ children }: { children: React.ReactNode }) {
-  const { currentStage, setCurrentStage, reset, selectedAssets } = useBuilder();
+export function Shell() {
+  const { activeSection } = useNavigation();
+  const isBuilder = activeSection === "asset-registry";
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex font-sans">
+      <Sidebar />
+      <div className="flex-1 flex flex-col min-w-0">
+        <Header isBuilder={isBuilder} />
+        {isBuilder ? <BuilderWorkspace /> : <SectionWorkspace />}
+      </div>
+    </div>
+  );
+}
+
+function Header({ isBuilder }: { isBuilder: boolean }) {
+  const { currentStage, reset } = useBuilder();
+  const { setActiveSection } = useNavigation();
+
+  return (
+    <header className="h-16 bg-slate-900 text-white flex items-center justify-between px-6 shrink-0 border-b border-slate-800 z-10 sticky top-0">
+      <div className="flex items-center gap-4">
+        <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white font-bold shadow-sm">
+          CB
+        </div>
+        <div>
+          <h1 className="font-semibold text-sm leading-tight text-slate-100">Claude Design Builder</h1>
+          <p className="text-xs text-slate-400">Global PTO Request System</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-6">
+        {isBuilder && (
+          <div className="text-sm font-medium bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700 text-slate-300">
+            Step {currentStage} of {STAGES.length}
+          </div>
+        )}
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white hover:bg-slate-800">
+              Reset Session
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Reset Builder Session?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will clear all in-memory state and return you to the Asset Registry. This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  reset();
+                  setActiveSection("asset-registry");
+                }}
+                className="bg-red-600 hover:bg-red-700"
+              >
+                Reset
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </header>
+  );
+}
+
+function SectionWorkspace() {
+  return (
+    <main className="flex-1 overflow-y-auto p-6 md:p-8">
+      <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <SectionRenderer />
+      </div>
+    </main>
+  );
+}
+
+function BuilderWorkspace() {
+  const { currentStage, setCurrentStage, selectedAssets } = useBuilder();
 
   const typeBreakdown = selectedAssets.reduce<Record<string, number>>((acc, asset) => {
     acc[asset.type] = (acc[asset.type] ?? 0) + 1;
@@ -16,47 +98,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, {});
 
   return (
-    <div className="min-h-screen bg-slate-50 flex font-sans">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0">
-      {/* Header */}
-      <header className="h-16 bg-slate-900 text-white flex items-center justify-between px-6 shrink-0 border-b border-slate-800 z-10 sticky top-0">
-        <div className="flex items-center gap-4">
-          <div className="w-8 h-8 bg-blue-600 rounded flex items-center justify-center text-white font-bold shadow-sm">
-            CB
-          </div>
-          <div>
-            <h1 className="font-semibold text-sm leading-tight text-slate-100">Claude Design Builder</h1>
-            <p className="text-xs text-slate-400">Global PTO Request System</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-6">
-          <div className="text-sm font-medium bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700 text-slate-300">
-            Step {currentStage} of {STAGES.length}
-          </div>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white hover:bg-slate-800">
-                Reset Session
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Reset Builder Session?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This will clear all in-memory state and return you to the Asset Registry. This action cannot be undone.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={reset} className="bg-red-600 hover:bg-red-700">Reset</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </header>
-
+    <>
       {/* Stepper */}
       <div className="bg-white border-b border-slate-200 px-6 py-4 shrink-0 shadow-sm z-10">
         <div className="max-w-3xl mx-auto flex items-center justify-between relative">
@@ -102,7 +144,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {/* Content Area */}
         <main className="flex-1 overflow-y-auto p-6 md:p-8 relative">
           <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {children}
+            <StageRenderer />
           </div>
         </main>
 
@@ -166,7 +208,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
       </div>
-      </div>
-    </div>
+    </>
   );
 }
