@@ -1,0 +1,368 @@
+import { useMemo, useState } from "react";
+import { useBuilder } from "../BuilderContext";
+import {
+  REGISTRY_ASSETS,
+  REGISTRY_DOMAINS,
+  REGISTRY_TYPE_TABS,
+  RegistryAsset,
+} from "@/data/mockData";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
+import {
+  Search,
+  FolderOpen,
+  ArrowRight,
+  Zap,
+  ShieldCheck,
+  Database,
+  Plug,
+  Bot,
+  Server,
+  LayoutGrid,
+  List,
+} from "lucide-react";
+
+const TYPE_ICONS: Record<string, typeof Zap> = {
+  Trigger: Zap,
+  Action: Zap,
+  Rule: ShieldCheck,
+  "Data Model": Database,
+  API: Plug,
+  "AI Agent": Bot,
+  "MCP Server": Server,
+};
+
+export function StageRegistry() {
+  const { setCurrentStage, selectedAssetIds, toggleAsset } = useBuilder();
+
+  const [domainFilter, setDomainFilter] = useState("All Domains");
+  const [domainSearch, setDomainSearch] = useState("");
+  const [typeTab, setTypeTab] = useState("All");
+  const [search, setSearch] = useState("");
+  const [view, setView] = useState<"list" | "grid">("list");
+
+  const domainCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    REGISTRY_DOMAINS.forEach((d) => (counts[d] = 0));
+    REGISTRY_ASSETS.forEach((a) => {
+      counts[a.domain] = (counts[a.domain] ?? 0) + 1;
+    });
+    return counts;
+  }, []);
+
+  const activeTab = REGISTRY_TYPE_TABS.find((t) => t.label === typeTab) ?? REGISTRY_TYPE_TABS[0];
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return REGISTRY_ASSETS.filter((a) => {
+      if (domainFilter !== "All Domains" && a.domain !== domainFilter) return false;
+      if (activeTab.types.length > 0 && !activeTab.types.includes(a.type)) return false;
+      if (q) {
+        const haystack = `${a.name} ${a.description} ${a.tags.join(" ")} ${a.domain} ${a.type}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [domainFilter, activeTab, search]);
+
+  const visibleDomains = REGISTRY_DOMAINS.filter((d) =>
+    d.toLowerCase().includes(domainSearch.trim().toLowerCase())
+  );
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">Asset Registry</h2>
+        <p className="text-slate-500 mt-1">
+          Pre-configured APIs, events, rules, AI agents, MCP servers, data models, and reusable building blocks
+        </p>
+      </div>
+
+      <div className="grid grid-cols-12 gap-6">
+        {/* Domain Sidebar */}
+        <aside className="col-span-12 md:col-span-3 space-y-3">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Input
+              value={domainSearch}
+              onChange={(e) => setDomainSearch(e.target.value)}
+              placeholder="Filter domains..."
+              className="pl-9 h-10 rounded-full bg-white border-slate-200"
+            />
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+            <button
+              onClick={() => setDomainFilter("All Domains")}
+              className={cn(
+                "w-full flex items-center justify-between px-3 py-2.5 text-sm transition-colors text-left",
+                domainFilter === "All Domains"
+                  ? "bg-blue-50 text-blue-700 font-medium"
+                  : "text-slate-700 hover:bg-slate-50"
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <FolderOpen className="w-4 h-4" /> All Domains
+              </span>
+              <Badge variant="secondary" className="bg-slate-100 text-slate-600 font-mono">
+                {REGISTRY_ASSETS.length}
+              </Badge>
+            </button>
+
+            {visibleDomains.map((domain) => {
+              const isActive = domainFilter === domain;
+              return (
+                <button
+                  key={domain}
+                  onClick={() => setDomainFilter(domain)}
+                  className={cn(
+                    "w-full flex items-center justify-between px-3 py-2.5 text-sm transition-colors text-left border-t border-slate-100",
+                    isActive
+                      ? "bg-blue-50 text-blue-700 font-medium"
+                      : "text-slate-700 hover:bg-slate-50"
+                  )}
+                >
+                  <span>{domain}</span>
+                  <span
+                    className={cn(
+                      "font-mono text-xs",
+                      domainCounts[domain] === 0 ? "text-slate-300" : "text-slate-500"
+                    )}
+                  >
+                    {domainCounts[domain]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* Main results */}
+        <div className="col-span-12 md:col-span-9 space-y-4">
+          {/* Type tabs */}
+          <div className="flex flex-wrap items-center gap-2">
+            {REGISTRY_TYPE_TABS.map((tab) => {
+              const isActive = tab.label === typeTab;
+              return (
+                <button
+                  key={tab.label}
+                  onClick={() => setTypeTab(tab.label)}
+                  className={cn(
+                    "px-3.5 py-1.5 rounded-full text-sm font-medium border transition-colors",
+                    isActive
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Search + view toggle */}
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search entries..."
+                className="pl-9 h-11 rounded-lg bg-white border-slate-200"
+              />
+            </div>
+            <div className="flex items-center border border-slate-200 rounded-lg overflow-hidden bg-white">
+              <button
+                onClick={() => setView("grid")}
+                className={cn("p-2.5", view === "grid" ? "bg-slate-100 text-slate-900" : "text-slate-400 hover:text-slate-600")}
+                aria-label="Grid view"
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setView("list")}
+                className={cn("p-2.5", view === "list" ? "bg-slate-100 text-slate-900" : "text-slate-400 hover:text-slate-600")}
+                aria-label="List view"
+              >
+                <List className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Results */}
+          {view === "list" ? (
+            <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
+              <div className="grid grid-cols-12 gap-4 px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <div className="col-span-6">Entry</div>
+                <div className="col-span-2">Type</div>
+                <div className="col-span-1">Status</div>
+                <div className="col-span-3">Tags</div>
+              </div>
+              {filtered.length === 0 ? (
+                <div className="px-4 py-12 text-center text-sm text-slate-400">No entries match your filters.</div>
+              ) : (
+                filtered.map((asset) => (
+                  <RegistryRow
+                    key={asset.id}
+                    asset={asset}
+                    selected={selectedAssetIds.includes(asset.id)}
+                    onToggle={() => toggleAsset(asset.id)}
+                  />
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {filtered.length === 0 ? (
+                <div className="col-span-full px-4 py-12 text-center text-sm text-slate-400 bg-white border border-slate-200 rounded-lg">
+                  No entries match your filters.
+                </div>
+              ) : (
+                filtered.map((asset) => (
+                  <RegistryCard
+                    key={asset.id}
+                    asset={asset}
+                    selected={selectedAssetIds.includes(asset.id)}
+                    onToggle={() => toggleAsset(asset.id)}
+                  />
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Footer action bar */}
+      <div className="sticky bottom-0 flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg shadow-lg">
+        <div className="flex items-center gap-3">
+          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100 border-blue-200 shadow-none text-base px-3 py-1">
+            {selectedAssetIds.length} Selected
+          </Badge>
+          <span className="text-sm text-slate-600">
+            {selectedAssetIds.length === 0
+              ? "Select one or more assets to build with."
+              : "Carry these assets into the prompt step."}
+          </span>
+        </div>
+        <Button
+          onClick={() => setCurrentStage(2)}
+          disabled={selectedAssetIds.length === 0}
+          className="bg-blue-600 hover:bg-blue-700"
+        >
+          Continue to Prompt <ArrowRight className="w-4 h-4 ml-2" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function TypeCell({ type }: { type: RegistryAsset["type"] }) {
+  const Icon = TYPE_ICONS[type] ?? Plug;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+      <Icon className="w-3.5 h-3.5 text-slate-400" />
+      {type}
+    </span>
+  );
+}
+
+function TagList({ tags }: { tags: string[] }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {tags.map((tag) => (
+        <span key={tag} className="text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">
+          {tag}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function RegistryRow({
+  asset,
+  selected,
+  onToggle,
+}: {
+  asset: RegistryAsset;
+  selected: boolean;
+  onToggle: () => void;
+}) {
+  const Icon = TYPE_ICONS[asset.type] ?? Plug;
+  return (
+    <div
+      onClick={onToggle}
+      className={cn(
+        "grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-b-0 items-center cursor-pointer transition-colors",
+        selected ? "bg-blue-50/60" : "hover:bg-slate-50"
+      )}
+    >
+      <div className="col-span-6 flex items-start gap-3">
+        <Checkbox checked={selected} onCheckedChange={onToggle} onClick={(e) => e.stopPropagation()} className="mt-0.5" />
+        <div className="w-7 h-7 rounded-md bg-slate-100 flex items-center justify-center shrink-0">
+          <Icon className="w-4 h-4 text-slate-500" />
+        </div>
+        <div className="min-w-0">
+          <div className="font-medium text-sm text-slate-900 leading-tight">{asset.name}</div>
+          <div className="text-xs text-slate-500 truncate">{asset.description}</div>
+        </div>
+      </div>
+      <div className="col-span-2">
+        <TypeCell type={asset.type} />
+      </div>
+      <div className="col-span-1">
+        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] uppercase tracking-wide shadow-none">
+          {asset.status}
+        </Badge>
+      </div>
+      <div className="col-span-3">
+        <TagList tags={asset.tags} />
+      </div>
+    </div>
+  );
+}
+
+function RegistryCard({
+  asset,
+  selected,
+  onToggle,
+}: {
+  asset: RegistryAsset;
+  selected: boolean;
+  onToggle: () => void;
+}) {
+  const Icon = TYPE_ICONS[asset.type] ?? Plug;
+  return (
+    <div
+      onClick={onToggle}
+      className={cn(
+        "p-4 rounded-lg border bg-white cursor-pointer transition-colors shadow-sm",
+        selected ? "border-blue-300 bg-blue-50/60" : "border-slate-200 hover:bg-slate-50"
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center shrink-0">
+            <Icon className="w-4 h-4 text-slate-500" />
+          </div>
+          <div className="min-w-0">
+            <div className="font-medium text-sm text-slate-900 leading-tight">{asset.name}</div>
+            <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{asset.description}</div>
+          </div>
+        </div>
+        <Checkbox checked={selected} onCheckedChange={onToggle} onClick={(e) => e.stopPropagation()} />
+      </div>
+      <div className="flex items-center gap-2 mt-3 flex-wrap">
+        <TypeCell type={asset.type} />
+        <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] uppercase tracking-wide shadow-none">
+          {asset.status}
+        </Badge>
+      </div>
+      <div className="mt-2">
+        <TagList tags={asset.tags} />
+      </div>
+    </div>
+  );
+}

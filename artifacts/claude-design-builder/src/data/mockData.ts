@@ -1,27 +1,307 @@
-export const MOCK_DATA = {
-  stage1: {
-    faasFunction: [
-      { id: 1, name: 'getPTOBalance', inputs: ['userId'], outputs: 'object', description: 'Returns remaining and total PTO days for an employee' },
-      { id: 2, name: 'getManagerTeam', inputs: ['managerId'], outputs: 'array', description: 'Returns list of direct reports for a manager' },
-      { id: 3, name: 'getAllowedPTOTypes', inputs: ['location'], outputs: 'array', description: 'Returns PTO types available in employee location' },
-      { id: 4, name: 'validatePTORequest', inputs: ['requestData'], outputs: 'object', description: 'Validates request against rules and balance' },
-    ],
-    rulesEngine: [
-      { id: 1, name: 'validatePTORequest', description: 'Enforces location-specific rules and max days' },
-      { id: 2, name: 'getAllowedPTOTypes', description: 'Location-based PTO type filtering' },
-    ],
-    dataExtensions: [
-      { id: 1, name: 'PTORequest', fields: ['id', 'employeeId', 'dateRange', 'ptoType', 'days', 'status'], description: 'Core PTO request data model' },
-    ],
-    workflows: [
-      { id: 1, name: 'PTOApprovalProcess', trigger: 'Form submission', description: 'Routes request through manager approval' },
-    ],
+export type RegistryAssetType =
+  | "Trigger"
+  | "Action"
+  | "Rule"
+  | "Data Model"
+  | "API"
+  | "AI Agent"
+  | "MCP Server";
+
+export type RegistryAsset = {
+  id: string;
+  name: string;
+  description: string;
+  type: RegistryAssetType;
+  status: string;
+  tags: string[];
+  domain: string;
+};
+
+export const REGISTRY_DOMAINS = [
+  "Core HR",
+  "Compensation",
+  "Payroll",
+  "Benefits",
+  "Time & Attendance",
+  "Scheduling",
+  "Workforce Management",
+  "Talent Management",
+  "Learning & Development",
+  "Platform",
+] as const;
+
+export const REGISTRY_TYPE_TABS: { label: string; types: RegistryAssetType[] }[] = [
+  { label: "All", types: [] },
+  { label: "Triggers", types: ["Trigger", "Action"] },
+  { label: "Rules", types: ["Rule"] },
+  { label: "Data Models", types: ["Data Model"] },
+  { label: "APIs", types: ["API"] },
+  { label: "AI Agents", types: ["AI Agent"] },
+  { label: "MCP Servers", types: ["MCP Server"] },
+];
+
+export const REGISTRY_ASSETS: RegistryAsset[] = [
+  // Core HR (7)
+  {
+    id: "people-persons-api",
+    name: "People - Persons API",
+    description: "Full lifecycle management of person records including bulk operations, extension data, delegations, and more",
+    type: "API",
+    status: "Stable",
+    tags: ["rest", "persons", "bulk", "extension", "delegation"],
+    domain: "Core HR",
   },
-  stage2: {
-    prompt: `I have a Global PTO Request app with three audiences:
+  {
+    id: "pfds-person",
+    name: "PFDS Person",
+    description: "PeopleFabric Data Service person entity. Hierarchical record covering identity, contact, national ID, and more",
+    type: "Data Model",
+    status: "Stable",
+    tags: ["pfds", "denodo", "person", "identity"],
+    domain: "Core HR",
+  },
+  {
+    id: "pfds-position",
+    name: "PFDS Position",
+    description: "PeopleFabric Data Service position entity. Effective-dated job position with organizational hierarchy, FTE, and more",
+    type: "Data Model",
+    status: "Stable",
+    tags: ["pfds", "denodo", "position", "fte"],
+    domain: "Core HR",
+  },
+  {
+    id: "worker-onboarding-trigger",
+    name: "Worker Onboarding Trigger",
+    description: "Fires when a new worker is hired and their record is activated in the system",
+    type: "Trigger",
+    status: "Stable",
+    tags: ["event", "onboarding", "hire"],
+    domain: "Core HR",
+  },
+  {
+    id: "update-worker-profile",
+    name: "Update Worker Profile",
+    description: "Update a worker's personal and employment profile fields with audit trail",
+    type: "Action",
+    status: "Stable",
+    tags: ["write", "profile", "core-hr"],
+    domain: "Core HR",
+  },
+  {
+    id: "organizations-api",
+    name: "Organizations API",
+    description: "Read and manage organizational units, hierarchies, and reporting structures",
+    type: "API",
+    status: "Stable",
+    tags: ["rest", "org", "hierarchy"],
+    domain: "Core HR",
+  },
+  {
+    id: "employee-records-agent",
+    name: "Employee Records Agent",
+    description: "AI assistant that answers questions and drafts updates across employee records",
+    type: "AI Agent",
+    status: "Stable",
+    tags: ["ai", "records", "assistant"],
+    domain: "Core HR",
+  },
+
+  // Compensation (5)
+  {
+    id: "update-employee-pay",
+    name: "Update Employee Pay",
+    description: "Update an employee's base pay with reason code and effective date",
+    type: "Action",
+    status: "Stable",
+    tags: ["write", "compensation"],
+    domain: "Compensation",
+  },
+  {
+    id: "compensation-api",
+    name: "Compensation API",
+    description: "Access and manage salary, bonus, and total compensation records",
+    type: "API",
+    status: "Stable",
+    tags: ["rest", "comp", "salary"],
+    domain: "Compensation",
+  },
+  {
+    id: "pay-equity-rule",
+    name: "Pay Equity Rule",
+    description: "Evaluates proposed pay changes against equity bands and compliance thresholds",
+    type: "Rule",
+    status: "Stable",
+    tags: ["equity", "compliance", "comp"],
+    domain: "Compensation",
+  },
+  {
+    id: "merit-increase-trigger",
+    name: "Merit Increase Trigger",
+    description: "Fires at the start of a merit cycle to initiate compensation review workflows",
+    type: "Trigger",
+    status: "Stable",
+    tags: ["event", "merit", "cycle"],
+    domain: "Compensation",
+  },
+  {
+    id: "compensation-statement-model",
+    name: "Compensation Statement Model",
+    description: "Structured total rewards statement combining base, variable, and benefits value",
+    type: "Data Model",
+    status: "Stable",
+    tags: ["comp", "statement", "rewards"],
+    domain: "Compensation",
+  },
+
+  // Time & Attendance (5)
+  {
+    id: "timekeeping-api",
+    name: "Timekeeping API",
+    description: "Access punch records, time entries, and attendance data",
+    type: "API",
+    status: "Stable",
+    tags: ["rest", "punches", "timekeeping"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "overtime-eligibility-rule",
+    name: "Overtime Eligibility Rule",
+    description: "Determines overtime eligibility based on hours worked and FLSA classification",
+    type: "Rule",
+    status: "Stable",
+    tags: ["overtime", "flsa", "compliance"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "clock-inout-trigger",
+    name: "Clock In/Out Trigger",
+    description: "Fires whenever a worker records a punch event at a terminal or device",
+    type: "Trigger",
+    status: "Stable",
+    tags: ["event", "punch", "clock"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "attendance-mcp-server",
+    name: "Attendance MCP Server",
+    description: "Model Context Protocol server exposing attendance lookups and exception tools",
+    type: "MCP Server",
+    status: "Stable",
+    tags: ["mcp", "attendance", "tools"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "timecard-data-model",
+    name: "Timecard Data Model",
+    description: "Daily and weekly timecard entity aggregating punches, breaks, and worked hours",
+    type: "Data Model",
+    status: "Stable",
+    tags: ["timecard", "hours", "model"],
+    domain: "Time & Attendance",
+  },
+
+  // Scheduling (5)
+  {
+    id: "assign-shift-coverage",
+    name: "Assign Shift Coverage",
+    description: "Assign an employee to cover an open shift with notification",
+    type: "Action",
+    status: "Stable",
+    tags: ["write", "scheduling", "staffing"],
+    domain: "Scheduling",
+  },
+  {
+    id: "pfds-schedule",
+    name: "PFDS Schedule",
+    description: "PeopleFabric Data Service BI report schedule entity. Represents a scheduled delivery of a report or more",
+    type: "Data Model",
+    status: "Stable",
+    tags: ["pfds", "denodo", "schedule"],
+    domain: "Scheduling",
+  },
+  {
+    id: "shift-swap-rule",
+    name: "Shift Swap Rule",
+    description: "Validates shift swap requests against skills, overtime, and coverage requirements",
+    type: "Rule",
+    status: "Stable",
+    tags: ["swap", "scheduling", "eligibility"],
+    domain: "Scheduling",
+  },
+  {
+    id: "schedule-published-trigger",
+    name: "Schedule Published Trigger",
+    description: "Fires when a manager publishes a schedule for an upcoming period",
+    type: "Trigger",
+    status: "Stable",
+    tags: ["event", "schedule", "publish"],
+    domain: "Scheduling",
+  },
+  {
+    id: "scheduling-optimization-agent",
+    name: "Scheduling Optimization Agent",
+    description: "AI agent that proposes optimized shift assignments balancing demand and preferences",
+    type: "AI Agent",
+    status: "Stable",
+    tags: ["ai", "schedule", "optimize"],
+    domain: "Scheduling",
+  },
+
+  // Workforce Management (3)
+  {
+    id: "workforce-analytics-api",
+    name: "Workforce Analytics API",
+    description: "Query aggregated workforce metrics including headcount, turnover, and productivity",
+    type: "API",
+    status: "Stable",
+    tags: ["rest", "analytics", "wfm"],
+    domain: "Workforce Management",
+  },
+  {
+    id: "labor-forecast-agent",
+    name: "Labor Forecast Agent",
+    description: "AI agent that forecasts labor demand from historical volume and seasonality",
+    type: "AI Agent",
+    status: "Stable",
+    tags: ["ai", "forecast", "labor"],
+    domain: "Workforce Management",
+  },
+  {
+    id: "headcount-threshold-rule",
+    name: "Headcount Threshold Rule",
+    description: "Raises an alert when headcount crosses budgeted thresholds for a unit",
+    type: "Rule",
+    status: "Stable",
+    tags: ["headcount", "threshold", "alert"],
+    domain: "Workforce Management",
+  },
+
+  // Platform (2)
+  {
+    id: "platform-events-mcp-server",
+    name: "Platform Events MCP Server",
+    description: "Model Context Protocol server for subscribing to and emitting platform events",
+    type: "MCP Server",
+    status: "Stable",
+    tags: ["mcp", "events", "platform"],
+    domain: "Platform",
+  },
+  {
+    id: "notification-trigger",
+    name: "Notification Trigger",
+    description: "Fires a platform notification to targeted users or roles based on an event",
+    type: "Trigger",
+    status: "Stable",
+    tags: ["event", "notify", "platform"],
+    domain: "Platform",
+  },
+];
+
+export const MOCK_DATA = {
+  prompt: `I have a Global PTO Request app with three audiences:
 
 EMPLOYEE VIEW:
-- Shows personal PTO balance from getFPTOBalance function
+- Shows personal PTO balance from getPTOBalance function
 - Form to submit request: date range, type (filtered by location rules), comments
 - Request type dropdown changes based on locationCode field from employee identity
 - Shows history of their past requests
@@ -40,128 +320,20 @@ ADMIN/HR VIEW:
 - Compliance reporting section (summary by location and accrual period)
 - View-only, no actions
 
-All three audiences access the same app. Use the design system. 
-The UI should be 90% view with minimal actions (submit, approve/deny, that's it).`
+All three audiences access the same app. Use the design system.
+The UI should be 90% view with minimal actions (submit, approve/deny, that's it).`,
+  refine: {
+    defaultColors: { primary: "#0063B1", success: "#2DA44E", warning: "#D29922", error: "#D1242F" },
+    defaultLabels: { ptoBalance: "Your PTO Balance", ptoType: "Type of Leave", submitButton: "Request Time Off" },
+    defaultSpacing: "default",
   },
-  stage3: {
-    roles: [
-      {
-        name: 'employee',
-        visibility: "if(currentUser.role === 'employee')",
-        sections: [
-          {
-            title: 'Your PTO Balance',
-            component: 'card',
-            children: [
-              { type: 'badge', id: 'ptoBalance', label: 'Remaining Days', dataSource: 'FaaS.getPTOBalance', dataFormat: '{{remaining}} of {{total}} days' },
-            ],
-          },
-          {
-            title: 'Request PTO',
-            component: 'card',
-            children: [
-              {
-                type: 'form',
-                id: 'ptoRequestForm',
-                fields: [
-                  { type: 'input', name: 'dateRange', label: 'Date Range', dataBinding: 'PTORequest.dateRange', required: true },
-                  { type: 'select', name: 'ptoType', label: 'Type', dataSource: 'FaaS.getAllowedPTOTypes', filterBy: 'employee.location', rulesEngine: 'validatePTORequest', required: true },
-                  { type: 'textarea', name: 'comments', label: 'Comments', required: false },
-                ],
-                onSubmit: 'Workflows.execute("PTOApprovalProcess")',
-                validationRules: ['validatePTORequest'],
-              },
-            ],
-          },
-        ],
-      },
-      {
-        name: 'manager',
-        visibility: "if(currentUser.role === 'manager')",
-        sections: [
-          {
-            title: 'Team PTO Requests',
-            component: 'card',
-            children: [
-              {
-                type: 'table',
-                id: 'managerTeamTable',
-                dataSource: 'FaaS.getManagerTeam',
-                columns: ['employeeName', 'dateRange', 'days', 'type', 'status'],
-                actions: [
-                  { label: 'Approve', onclick: "Workflows.execute('ApproveRequest')", variant: 'success' },
-                  { label: 'Deny', onclick: "Workflows.execute('DenyRequest')", variant: 'danger' },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-      {
-        name: 'admin',
-        visibility: "if(currentUser.role === 'admin')",
-        sections: [
-          {
-            title: 'All PTO Requests',
-            component: 'card',
-            children: [
-              { type: 'table', id: 'adminAllTable', dataSource: 'ExtensionTable.query("PTORequest")', columns: ['employeeName', 'location', 'dateRange', 'status'], viewOnly: true },
-            ],
-          },
-          {
-            title: 'Compliance Summary',
-            component: 'card',
-            children: [
-              {
-                type: 'grid',
-                id: 'complianceSummary',
-                dataSource: 'FaaS.getComplianceReport',
-                items: [
-                  { label: 'Total Requests', value: 'summary.total' },
-                  { label: 'Approved', value: 'summary.approved' },
-                  { label: 'Pending', value: 'summary.pending' },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-    dataBindings: [
-      { component: 'ptoBalance', faasFunction: 'getPTOBalance', inputs: ['userId'], outputs: '{ remaining: "number", total: "number" }', refresh: 'onPageLoad, afterFormSubmit' },
-      { component: 'ptoTypeDropdown', faasFunction: 'getAllowedPTOTypes', inputs: ['location'], outputs: 'array<string>', refresh: 'currentUser.location' },
-      { component: 'managerTeamTable', faasFunction: 'getManagerTeam', inputs: ['managerId'], outputs: 'array<object>', refresh: 'onPageLoad, afterApproval' },
-    ],
-    validationRules: [
-      { name: 'validatePTORequest', appliesTo: 'ptoRequestForm', checks: ['Check: remaining balance >= requested days', 'Check: PTO type allowed in location', 'Check: date range in future'], onFailure: 'Show error message, disable submit' },
-    ],
-    workflowIntegrations: [
-      { trigger: 'ptoRequestForm.submit', workflow: 'PTOApprovalProcess', inputs: ['requestData', 'employeeId', 'managerId'], outputs: 'status change, notification' },
-      { trigger: 'approveButton.click', workflow: 'ApproveRequest', inputs: ['requestId', 'approverId'], outputs: 'status change, employee notification' },
-    ],
-  },
-  stage4: {
-    mappings: [
-      { component: 'ptoBalance', primitive: 'FaaS.getPTOBalance', connection: 'Data Source', status: 'Mapped' },
-      { component: 'ptoTypeDropdown', primitive: 'FaaS.getAllowedPTOTypes', connection: 'Data Source', status: 'Mapped' },
-      { component: 'ptoRequestForm', primitive: 'Rules.validatePTORequest', connection: 'Validation', status: 'Mapped' },
-      { component: 'ptoRequestForm (submit)', primitive: 'Workflows.PTOApprovalProcess', connection: 'Trigger Action', status: 'Mapped' },
-      { component: 'managerTeamTable', primitive: 'FaaS.getManagerTeam', connection: 'Data Source', status: 'Mapped' },
-      { component: 'adminAllTable', primitive: 'Extensions.PTORequest', connection: 'Data Source', status: 'Mapped' },
-    ]
-  },
-  stage5: {
-    defaultColors: { primary: '#0063B1', success: '#2DA44E', warning: '#D29922', error: '#D1242F' },
-    defaultLabels: { ptoBalance: 'Your PTO Balance', ptoType: 'Type of Leave', submitButton: 'Request Time Off' },
-    defaultSpacing: 'default'
-  },
-  stage6: {
-    testingResults: { rolesCovered: ['employee', 'manager', 'admin'], testsCasesPassed: 12, testCasesFailed: 0, deploymentVersion: '26.06.06.01', featureToggleEnabled: false },
+  test: {
+    testingResults: { rolesCovered: ["employee", "manager", "admin"], testsCasesPassed: 12, testCasesFailed: 0, deploymentVersion: "26.06.06.01", featureToggleEnabled: false },
     generatedCode: {
       html: '<div class="pto-app">...</div>',
-      css: '.pto-app { ... }',
-      javascript: 'function initPTOApp() { ... }',
-      manifest: '{ "name": "Global PTO", "version": "1.0.0" }'
-    }
-  }
+      css: ".pto-app { ... }",
+      javascript: "function initPTOApp() { ... }",
+      manifest: '{ "name": "Global PTO", "version": "1.0.0" }',
+    },
+  },
 };

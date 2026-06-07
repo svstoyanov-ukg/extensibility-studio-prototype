@@ -9,7 +9,7 @@ import { CheckCircle2, XCircle, Rocket, Download, Code2, Play, GitBranch } from 
 import { useToast } from "@/hooks/use-toast";
 
 export function Stage6TestDeploy() {
-  const data = MOCK_DATA.stage6;
+  const data = MOCK_DATA.test;
   const { toast } = useToast();
   const [isDeploying, setIsDeploying] = useState(false);
   const [isDeployed, setIsDeployed] = useState(false);

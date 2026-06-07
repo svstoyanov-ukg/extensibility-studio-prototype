@@ -102,7 +102,7 @@ export function Stage2Prompt() {
 
       <div className="flex justify-end pt-4 border-t border-slate-200">
         <Button onClick={() => setCurrentStage(3)} className="bg-blue-600 hover:bg-blue-700">
-          Generate Specifications <ArrowRight className="w-4 h-4 ml-2" />
+          Continue to Refine <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
       </div>
     </div>

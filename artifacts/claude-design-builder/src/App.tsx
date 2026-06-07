@@ -1,9 +1,7 @@
 import { BuilderProvider, useBuilder } from "./components/BuilderContext";
 import { Shell } from "./components/Shell";
-import { Stage1Assess } from "./components/stages/Stage1Assess";
+import { StageRegistry } from "./components/stages/StageRegistry";
 import { Stage2Prompt } from "./components/stages/Stage2Prompt";
-import { Stage3Generate } from "./components/stages/Stage3Generate";
-import { Stage4Map } from "./components/stages/Stage4Map";
 import { Stage5Refine } from "./components/stages/Stage5Refine";
 import { Stage6TestDeploy } from "./components/stages/Stage6TestDeploy";
 import { Switch, Route, Router as WouterRouter } from "wouter";
@@ -18,13 +16,11 @@ function StageRenderer() {
   const { currentStage } = useBuilder();
   
   switch (currentStage) {
-    case 1: return <Stage1Assess />;
+    case 1: return <StageRegistry />;
     case 2: return <Stage2Prompt />;
-    case 3: return <Stage3Generate />;
-    case 4: return <Stage4Map />;
-    case 5: return <Stage5Refine />;
-    case 6: return <Stage6TestDeploy />;
-    default: return <Stage1Assess />;
+    case 3: return <Stage5Refine />;
+    case 4: return <Stage6TestDeploy />;
+    default: return <StageRegistry />;
   }
 }
 

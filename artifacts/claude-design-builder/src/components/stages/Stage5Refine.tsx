@@ -157,7 +157,7 @@ export function Stage5Refine() {
       </div>
 
       <div className="flex justify-end pt-4 border-t border-slate-200">
-        <Button onClick={() => setCurrentStage(6)} className="bg-blue-600 hover:bg-blue-700">
+        <Button onClick={() => setCurrentStage(4)} className="bg-blue-600 hover:bg-blue-700">
           Finish & Test App <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
       </div>
