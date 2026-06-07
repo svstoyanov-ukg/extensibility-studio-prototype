@@ -14,6 +14,8 @@ import {
   XCircle,
   Rocket,
   Cloud,
+  GitBranch,
+  ExternalLink,
 } from "lucide-react";
 import { DeploymentValidationModal } from "./DeploymentValidationModal";
 
@@ -275,6 +277,23 @@ function PageBuildRow({
               <span className="text-xs text-slate-400">{page.timestamp}</span>
             </div>
             <div className="text-xs text-slate-500 font-mono mt-1 break-all">{page.bundle}</div>
+            <div className="flex items-center gap-x-4 gap-y-1 flex-wrap mt-1.5 text-xs">
+              <span className="text-slate-500">
+                Version <span className="font-mono text-slate-700">{page.version}</span>
+              </span>
+              <a
+                href={`https://github.com/${page.repo}/tree/${page.commit}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-emerald-700 hover:underline"
+              >
+                <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-mono">{page.repo}</span>
+                <span className="text-slate-400 font-mono">@{page.branch}</span>
+                <span className="font-mono text-slate-500">#{page.commit}</span>
+                <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+            </div>
             <button className="mt-2 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700">
               <ChevronDown className="w-3.5 h-3.5" /> Show log
             </button>

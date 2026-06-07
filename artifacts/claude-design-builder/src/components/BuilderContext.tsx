@@ -13,7 +13,13 @@ export type PageDeployment = {
   testsPassed: boolean; // Stage 2 - Test Center
   governanceApproved: boolean; // Stage 3 - Governance
   submitted: boolean; // Stage 4 - Submit for Review (-> production)
+  // Source-control provenance for the build artifact
+  repo: string;
+  branch: string;
+  commit: string;
 };
+
+export const SOURCE_REPO = "ukg-eng/extensibility-studio-pages";
 
 export const PIPELINE_STEPS = [
   { id: "build", label: "Build & Deploy", section: "build-deploy" },
@@ -95,6 +101,9 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     name: "shift-swap-form-v1",
     version: "26.06.06.01",
     bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/shift-swap-form-v1:7be41a2-9c33-4d21-8f02-aa12bc77de01",
+    repo: SOURCE_REPO,
+    branch: "main",
+    commit: "7be41a2",
     status: "Succeeded",
     timestamp: "Jun 07, 08:12 AM",
     sandboxDeployed: false,
@@ -107,6 +116,9 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     name: "pto-balance-widget-v1",
     version: "26.06.06.02",
     bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/pto-balance-widget-v1:1cd7e93-44ab-4901-8f02-bb23cd88ef12",
+    repo: SOURCE_REPO,
+    branch: "main",
+    commit: "1cd7e93",
     status: "Succeeded",
     timestamp: "Jun 06, 04:55 PM",
     sandboxDeployed: true,
@@ -119,6 +131,9 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     name: "manager-approvals-v1",
     version: "26.06.04.01",
     bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/manager-approvals-v1:c0d4a7b-1ee2-4f55-8a90-7d31cc02ab55",
+    repo: SOURCE_REPO,
+    branch: "main",
+    commit: "c0d4a7b",
     status: "Succeeded",
     timestamp: "Jun 05, 02:18 PM",
     sandboxDeployed: true,
@@ -131,6 +146,9 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     name: "pto-request-form-v2",
     version: "26.06.05.02",
     bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/pto-request-form-v2:6a1f8e2-3bd9-4a02-91ce-22fb19ab77c1",
+    repo: SOURCE_REPO,
+    branch: "main",
+    commit: "6a1f8e2",
     status: "Succeeded",
     timestamp: "Jun 06, 09:41 AM",
     sandboxDeployed: true,
@@ -204,6 +222,9 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
       name: `${slug}-v1`,
       version,
       bundle: `us-docker.pkg.dev/ukg-eng/strat/es-pages/${slug}-v1:${hash}-auto-generated-from-builder`,
+      repo: SOURCE_REPO,
+      branch: "main",
+      commit: hash,
       status: "Succeeded",
       timestamp,
       // A freshly added page enters the pipeline at the very start — it must be
