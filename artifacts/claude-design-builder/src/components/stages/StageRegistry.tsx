@@ -37,7 +37,7 @@ const TYPE_ICONS: Record<string, typeof Zap> = {
   "MCP Server": Server,
 };
 
-export function StageRegistry() {
+export function StageRegistry({ showContinue = true }: { showContinue?: boolean } = {}) {
   const { setCurrentStage, selectedAssetIds, toggleAsset } = useBuilder();
 
   const [domainFilter, setDomainFilter] = useState("All Domains");
@@ -210,6 +210,7 @@ export function StageRegistry() {
                   <RegistryRow
                     key={asset.id}
                     asset={asset}
+                    selectable={showContinue}
                     selected={selectedAssetIds.includes(asset.id)}
                     onToggle={() => toggleAsset(asset.id)}
                   />
@@ -227,6 +228,7 @@ export function StageRegistry() {
                   <RegistryCard
                     key={asset.id}
                     asset={asset}
+                    selectable={showContinue}
                     selected={selectedAssetIds.includes(asset.id)}
                     onToggle={() => toggleAsset(asset.id)}
                   />
@@ -238,25 +240,27 @@ export function StageRegistry() {
       </div>
 
       {/* Footer action bar */}
-      <div className="sticky bottom-0 flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg shadow-lg">
-        <div className="flex items-center gap-3">
-          <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100 border-blue-200 shadow-none text-base px-3 py-1">
-            {selectedAssetIds.length} Selected
-          </Badge>
-          <span className="text-sm text-slate-600">
-            {selectedAssetIds.length === 0
-              ? "Select one or more assets to build with."
-              : "Carry these assets into the prompt step."}
-          </span>
+      {showContinue && (
+        <div className="sticky bottom-0 flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg shadow-lg">
+          <div className="flex items-center gap-3">
+            <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100 border-blue-200 shadow-none text-base px-3 py-1">
+              {selectedAssetIds.length} Selected
+            </Badge>
+            <span className="text-sm text-slate-600">
+              {selectedAssetIds.length === 0
+                ? "Select one or more assets to build with."
+                : "Carry these assets into the prompt step."}
+            </span>
+          </div>
+          <Button
+            onClick={() => setCurrentStage(2)}
+            disabled={selectedAssetIds.length === 0}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            Continue to Prompt <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
         </div>
-        <Button
-          onClick={() => setCurrentStage(2)}
-          disabled={selectedAssetIds.length === 0}
-          className="bg-blue-600 hover:bg-blue-700"
-        >
-          Continue to Prompt <ArrowRight className="w-4 h-4 ml-2" />
-        </Button>
-      </div>
+      )}
     </div>
   );
 }
@@ -287,22 +291,28 @@ function RegistryRow({
   asset,
   selected,
   onToggle,
+  selectable = true,
 }: {
   asset: RegistryAsset;
   selected: boolean;
   onToggle: () => void;
+  selectable?: boolean;
 }) {
   const Icon = TYPE_ICONS[asset.type] ?? Plug;
+  const isSelected = selectable && selected;
   return (
     <div
-      onClick={onToggle}
+      onClick={selectable ? onToggle : undefined}
       className={cn(
-        "grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-b-0 items-center cursor-pointer transition-colors",
-        selected ? "bg-blue-50/60" : "hover:bg-slate-50"
+        "grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-b-0 items-center transition-colors",
+        selectable && "cursor-pointer",
+        isSelected ? "bg-blue-50/60" : "hover:bg-slate-50"
       )}
     >
       <div className="col-span-5 flex items-start gap-3">
-        <Checkbox checked={selected} onCheckedChange={onToggle} onClick={(e) => e.stopPropagation()} className="mt-0.5" />
+        {selectable && (
+          <Checkbox checked={selected} onCheckedChange={onToggle} onClick={(e) => e.stopPropagation()} className="mt-0.5" />
+        )}
         <div className="w-7 h-7 rounded-md bg-slate-100 flex items-center justify-center shrink-0">
           <Icon className="w-4 h-4 text-slate-500" />
         </div>
@@ -330,18 +340,22 @@ function RegistryCard({
   asset,
   selected,
   onToggle,
+  selectable = true,
 }: {
   asset: RegistryAsset;
   selected: boolean;
   onToggle: () => void;
+  selectable?: boolean;
 }) {
   const Icon = TYPE_ICONS[asset.type] ?? Plug;
+  const isSelected = selectable && selected;
   return (
     <div
-      onClick={onToggle}
+      onClick={selectable ? onToggle : undefined}
       className={cn(
-        "p-4 rounded-lg border bg-white cursor-pointer transition-colors shadow-sm",
-        selected ? "border-blue-300 bg-blue-50/60" : "border-slate-200 hover:bg-slate-50"
+        "p-4 rounded-lg border bg-white transition-colors shadow-sm",
+        selectable && "cursor-pointer",
+        isSelected ? "border-blue-300 bg-blue-50/60" : "border-slate-200 hover:bg-slate-50"
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -354,7 +368,9 @@ function RegistryCard({
             <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{asset.description}</div>
           </div>
         </div>
-        <Checkbox checked={selected} onCheckedChange={onToggle} onClick={(e) => e.stopPropagation()} />
+        {selectable && (
+          <Checkbox checked={selected} onCheckedChange={onToggle} onClick={(e) => e.stopPropagation()} />
+        )}
       </div>
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         <TypeCell type={asset.type} />

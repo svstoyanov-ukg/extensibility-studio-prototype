@@ -2,6 +2,10 @@ import { createContext, useContext, useState, ReactNode } from "react";
 import { MOCK_DATA, REGISTRY_ASSETS, RegistryAsset } from "@/data/mockData";
 
 export type BuilderState = {
+  builderOpen: boolean;
+  openBuilder: () => void;
+  closeBuilder: () => void;
+
   currentStage: number;
   setCurrentStage: (stage: number) => void;
 
@@ -40,6 +44,7 @@ const DEFAULT_SELECTED_ASSET_IDS = [
 ];
 
 export function BuilderProvider({ children }: { children: ReactNode }) {
+  const [builderOpen, setBuilderOpen] = useState(false);
   const [currentStage, setCurrentStage] = useState(1);
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(DEFAULT_SELECTED_ASSET_IDS);
   const [prompt, setPrompt] = useState(MOCK_DATA.prompt);
@@ -67,9 +72,19 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
     setSpacing(MOCK_DATA.refine.defaultSpacing);
   };
 
+  const openBuilder = () => {
+    reset();
+    setBuilderOpen(true);
+  };
+
+  const closeBuilder = () => setBuilderOpen(false);
+
   return (
     <BuilderContext.Provider
       value={{
+        builderOpen,
+        openBuilder,
+        closeBuilder,
         currentStage,
         setCurrentStage,
         selectedAssetIds,

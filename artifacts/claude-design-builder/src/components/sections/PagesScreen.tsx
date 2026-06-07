@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useBuilder } from "../BuilderContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,7 @@ const STATUS_STYLES: Record<PageRow["status"], string> = {
 const FILTERS = ["All", "Published", "Draft", "In Review"] as const;
 
 export function PagesScreen() {
+  const { openBuilder } = useBuilder();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [search, setSearch] = useState("");
 
@@ -50,7 +52,7 @@ export function PagesScreen() {
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Pages</h2>
           <p className="text-slate-500 mt-1">Build and manage the screens that make up your extension.</p>
         </div>
-        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">
+        <Button onClick={openBuilder} className="bg-emerald-600 hover:bg-emerald-700 text-white">
           <Plus className="w-4 h-4 mr-2" /> New Page
         </Button>
       </div>

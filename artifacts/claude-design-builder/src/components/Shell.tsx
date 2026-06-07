@@ -5,28 +5,27 @@ import { StageRenderer } from "./stages/StageRenderer";
 import { SectionRenderer } from "./sections/SectionRenderer";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { CheckCircle2, ChevronLeft, ChevronRight, Boxes, Layers } from "lucide-react";
+import { CheckCircle2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const STAGES = ["Registry", "Prompt", "Refine", "Test"];
 
 export function Shell() {
-  const { activeSection } = useNavigation();
-  const isBuilder = activeSection === "asset-registry";
+  const { builderOpen } = useBuilder();
 
   return (
     <div className="min-h-screen bg-slate-50 flex font-sans">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
-        <Header isBuilder={isBuilder} />
-        {isBuilder ? <BuilderWorkspace /> : <SectionWorkspace />}
+        <Header builderOpen={builderOpen} />
+        {builderOpen ? <BuilderWorkspace /> : <SectionWorkspace />}
       </div>
     </div>
   );
 }
 
-function Header({ isBuilder }: { isBuilder: boolean }) {
-  const { currentStage, reset } = useBuilder();
+function Header({ builderOpen }: { builderOpen: boolean }) {
+  const { currentStage, reset, closeBuilder } = useBuilder();
   const { setActiveSection } = useNavigation();
 
   return (
@@ -42,60 +41,60 @@ function Header({ isBuilder }: { isBuilder: boolean }) {
       </div>
 
       <div className="flex items-center gap-6">
-        {isBuilder && (
+        {builderOpen && (
           <div className="text-sm font-medium bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700 text-slate-300">
             Step {currentStage} of {STAGES.length}
           </div>
         )}
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white hover:bg-slate-800">
-              Reset Session
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Reset Builder Session?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will clear all in-memory state and return you to the Asset Registry. This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => {
-                  reset();
-                  setActiveSection("asset-registry");
-                }}
-                className="bg-red-600 hover:bg-red-700"
-              >
-                Reset
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        {builderOpen && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white hover:bg-slate-800">
+                <X className="w-4 h-4 mr-1.5" /> Exit Builder
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Exit the page builder?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will discard the in-progress page and return you to Pages. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep building</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => {
+                    closeBuilder();
+                    reset();
+                    setActiveSection("pages");
+                  }}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  Exit
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
     </header>
   );
 }
 
 function SectionWorkspace() {
+  const { activeSection } = useNavigation();
+
   return (
     <main className="flex-1 overflow-y-auto p-6 md:p-8">
       <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-        <SectionRenderer />
+        {activeSection === "asset-registry" ? <StageRenderer registryOnly /> : <SectionRenderer />}
       </div>
     </main>
   );
 }
 
 function BuilderWorkspace() {
-  const { currentStage, setCurrentStage, selectedAssets } = useBuilder();
-
-  const typeBreakdown = selectedAssets.reduce<Record<string, number>>((acc, asset) => {
-    acc[asset.type] = (acc[asset.type] ?? 0) + 1;
-    return acc;
-  }, {});
+  const { currentStage, setCurrentStage } = useBuilder();
 
   return (
     <>
@@ -147,66 +146,6 @@ function BuilderWorkspace() {
             <StageRenderer />
           </div>
         </main>
-
-        {/* Context Panel */}
-        <aside className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0">
-          <div className="p-5 border-b border-slate-100 bg-slate-50/50">
-            <h3 className="font-semibold text-slate-900 mb-1">Session Context</h3>
-            <p className="text-xs text-slate-500">Assets selected from the registry</p>
-          </div>
-
-          <div className="p-5 flex-1 overflow-y-auto space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm text-slate-600">
-                <Boxes className="w-4 h-4 text-blue-500" />
-                <span>Total Selected</span>
-              </div>
-              <span className="font-mono font-medium text-slate-900">{selectedAssets.length}</span>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-                <Layers className="w-3.5 h-3.5" /> Breakdown by Type
-              </h4>
-              {selectedAssets.length === 0 ? (
-                <p className="text-xs text-slate-400">No assets selected yet. Pick assets in the registry to get started.</p>
-              ) : (
-                <div className="space-y-2">
-                  {Object.entries(typeBreakdown).map(([type, count]) => (
-                    <div key={type} className="flex items-center justify-between text-sm">
-                      <span className="text-slate-600">{type}</span>
-                      <span className="font-mono font-medium text-slate-900">{count}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="pt-6 border-t border-slate-100">
-              <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4">Quick Navigation</h4>
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentStage(Math.max(1, currentStage - 1))}
-                  disabled={currentStage === 1}
-                  className="w-full justify-start text-xs"
-                >
-                  <ChevronLeft className="w-3 h-3 mr-1" /> Back
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => setCurrentStage(Math.min(STAGES.length, currentStage + 1))}
-                  disabled={currentStage === STAGES.length}
-                  className="w-full justify-end text-xs bg-blue-600 hover:bg-blue-700"
-                >
-                  Next <ChevronRight className="w-3 h-3 ml-1" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </aside>
       </div>
     </>
   );

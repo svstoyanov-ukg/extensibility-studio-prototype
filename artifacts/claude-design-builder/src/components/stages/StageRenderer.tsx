@@ -4,8 +4,10 @@ import { Stage2Prompt } from "./Stage2Prompt";
 import { Stage5Refine } from "./Stage5Refine";
 import { Stage6TestDeploy } from "./Stage6TestDeploy";
 
-export function StageRenderer() {
+export function StageRenderer({ registryOnly = false }: { registryOnly?: boolean } = {}) {
   const { currentStage } = useBuilder();
+
+  if (registryOnly) return <StageRegistry showContinue={false} />;
 
   switch (currentStage) {
     case 1: return <StageRegistry />;
