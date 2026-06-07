@@ -1,4 +1,5 @@
 import { useBuilder } from "./BuilderContext";
+import { Sidebar } from "./Sidebar";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { CheckCircle2, ChevronLeft, ChevronRight, Boxes, Layers } from "lucide-react";
@@ -15,7 +16,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, {});
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 flex font-sans">
+      <Sidebar />
+      <div className="flex-1 flex flex-col min-w-0">
       {/* Header */}
       <header className="h-16 bg-slate-900 text-white flex items-center justify-between px-6 shrink-0 border-b border-slate-800 z-10 sticky top-0">
         <div className="flex items-center gap-4">
@@ -162,6 +165,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </aside>
+      </div>
       </div>
     </div>
   );

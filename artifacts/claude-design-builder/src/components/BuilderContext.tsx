@@ -28,9 +28,20 @@ export type BuilderState = {
 
 const BuilderContext = createContext<BuilderState | null>(null);
 
+const DEFAULT_SELECTED_ASSET_IDS = [
+  "pto-request",
+  "pto-balance",
+  "validate-pto-request",
+  "get-allowed-pto-types",
+  "people-persons-api",
+  "timekeeping-api",
+  "pto-approval-process",
+  "pto-notify-manager",
+];
+
 export function BuilderProvider({ children }: { children: ReactNode }) {
   const [currentStage, setCurrentStage] = useState(1);
-  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
+  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(DEFAULT_SELECTED_ASSET_IDS);
   const [prompt, setPrompt] = useState(MOCK_DATA.prompt);
 
   const [colors, setColors] = useState(MOCK_DATA.refine.defaultColors);
@@ -49,7 +60,7 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
 
   const reset = () => {
     setCurrentStage(1);
-    setSelectedAssetIds([]);
+    setSelectedAssetIds(DEFAULT_SELECTED_ASSET_IDS);
     setPrompt(MOCK_DATA.prompt);
     setColors(MOCK_DATA.refine.defaultColors);
     setLabels(MOCK_DATA.refine.defaultLabels);

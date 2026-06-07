@@ -4,6 +4,7 @@ export type RegistryAssetType =
   | "Rule"
   | "Data Model"
   | "API"
+  | "Workflow"
   | "AI Agent"
   | "MCP Server";
 
@@ -36,6 +37,7 @@ export const REGISTRY_TYPE_TABS: { label: string; types: RegistryAssetType[] }[]
   { label: "Rules", types: ["Rule"] },
   { label: "Data Models", types: ["Data Model"] },
   { label: "APIs", types: ["API"] },
+  { label: "Workflows", types: ["Workflow"] },
   { label: "AI Agents", types: ["AI Agent"] },
   { label: "MCP Servers", types: ["MCP Server"] },
 ];
@@ -197,6 +199,62 @@ export const REGISTRY_ASSETS: RegistryAsset[] = [
     type: "Data Model",
     status: "Stable",
     tags: ["timecard", "hours", "model"],
+    domain: "Time & Attendance",
+  },
+
+  // PTO / Leave Management (Time & Attendance)
+  {
+    id: "pto-request",
+    name: "PTORequest",
+    description: "Core PTO request data model capturing employee, date range, type, days, and approval status",
+    type: "Data Model",
+    status: "Stable",
+    tags: ["pto", "leave", "request"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "pto-balance",
+    name: "PTO Balance",
+    description: "Tracks accrued, used, and remaining paid time off balances per employee and accrual period",
+    type: "Data Model",
+    status: "Stable",
+    tags: ["pto", "balance", "accrual"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "validate-pto-request",
+    name: "validatePTORequest",
+    description: "Validates a PTO request against remaining balance, location rules, and maximum allowed days",
+    type: "Rule",
+    status: "Stable",
+    tags: ["pto", "validation", "balance"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "get-allowed-pto-types",
+    name: "getAllowedPTOTypes",
+    description: "Returns the PTO types available to an employee based on their location and policy",
+    type: "Rule",
+    status: "Stable",
+    tags: ["pto", "location", "policy"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "pto-approval-process",
+    name: "PTOApprovalProcess",
+    description: "Routes a submitted PTO request through manager approval and updates request status",
+    type: "Workflow",
+    status: "Stable",
+    tags: ["pto", "approval", "process"],
+    domain: "Time & Attendance",
+  },
+  {
+    id: "pto-notify-manager",
+    name: "PTONotifyManager",
+    description: "Notifies the assigned manager when an employee submits a new PTO request",
+    type: "Workflow",
+    status: "Stable",
+    tags: ["pto", "notification", "manager"],
     domain: "Time & Attendance",
   },
 

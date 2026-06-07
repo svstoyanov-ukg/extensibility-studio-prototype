@@ -21,6 +21,7 @@ import {
   Plug,
   Bot,
   Server,
+  Workflow,
   LayoutGrid,
   List,
 } from "lucide-react";
@@ -31,6 +32,7 @@ const TYPE_ICONS: Record<string, typeof Zap> = {
   Rule: ShieldCheck,
   "Data Model": Database,
   API: Plug,
+  Workflow: Workflow,
   "AI Agent": Bot,
   "MCP Server": Server,
 };
@@ -196,9 +198,9 @@ export function StageRegistry() {
           {view === "list" ? (
             <div className="bg-white border border-slate-200 rounded-lg overflow-hidden shadow-sm">
               <div className="grid grid-cols-12 gap-4 px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                <div className="col-span-6">Entry</div>
+                <div className="col-span-5">Entry</div>
                 <div className="col-span-2">Type</div>
-                <div className="col-span-1">Status</div>
+                <div className="col-span-2">Status</div>
                 <div className="col-span-3">Tags</div>
               </div>
               {filtered.length === 0 ? (
@@ -299,7 +301,7 @@ function RegistryRow({
         selected ? "bg-blue-50/60" : "hover:bg-slate-50"
       )}
     >
-      <div className="col-span-6 flex items-start gap-3">
+      <div className="col-span-5 flex items-start gap-3">
         <Checkbox checked={selected} onCheckedChange={onToggle} onClick={(e) => e.stopPropagation()} className="mt-0.5" />
         <div className="w-7 h-7 rounded-md bg-slate-100 flex items-center justify-center shrink-0">
           <Icon className="w-4 h-4 text-slate-500" />
@@ -312,7 +314,7 @@ function RegistryRow({
       <div className="col-span-2">
         <TypeCell type={asset.type} />
       </div>
-      <div className="col-span-1">
+      <div className="col-span-2">
         <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] uppercase tracking-wide shadow-none">
           {asset.status}
         </Badge>
