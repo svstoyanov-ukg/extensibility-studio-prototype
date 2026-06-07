@@ -13,6 +13,7 @@ export type PageDeployment = {
   testsPassed: boolean; // Stage 2 - Test Center
   governanceApproved: boolean; // Stage 3 - Governance
   submitted: boolean; // Stage 4 - Submit for Review (-> production)
+  reviewRequested: boolean; // sent to Notifications, awaiting release approval
   // Source-control provenance for the build artifact
   repo: string;
   branch: string;
@@ -20,6 +21,20 @@ export type PageDeployment = {
 };
 
 export const SOURCE_REPO = "ukg-eng/extensibility-studio-pages";
+
+export type NotificationChannel = "Review" | "Deployment" | "Workflow" | "System";
+export type NotificationSeverity = "Action Required" | "Info" | "Success";
+
+export type AppNotification = {
+  id: string;
+  pageId?: string;
+  channel: NotificationChannel;
+  severity: NotificationSeverity;
+  title: string;
+  message: string;
+  timestamp: string;
+  status: "pending" | "approved";
+};
 
 export const PIPELINE_STEPS = [
   { id: "build", label: "Build & Deploy", section: "build-deploy" },
@@ -57,6 +72,11 @@ export type BuilderState = {
   markTestsPassed: (id: string) => void;
   markGovernanceApproved: (id: string) => void;
   markSubmitted: (id: string) => void;
+  submitForReview: (id: string) => void;
+
+  // Notifications (review approvals land here)
+  notifications: AppNotification[];
+  approveNotification: (id: string) => void;
 
   // Step 1 - Registry
   selectedAssetIds: string[];
@@ -110,6 +130,7 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     testsPassed: false,
     governanceApproved: false,
     submitted: false,
+    reviewRequested: false,
   },
   {
     id: "pg-pto-balance-v1",
@@ -125,6 +146,7 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     testsPassed: false,
     governanceApproved: false,
     submitted: false,
+    reviewRequested: false,
   },
   {
     id: "pg-approvals-v1",
@@ -140,6 +162,7 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     testsPassed: true,
     governanceApproved: false,
     submitted: false,
+    reviewRequested: false,
   },
   {
     id: "pg-pto-request-v2",
@@ -155,6 +178,7 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     testsPassed: true,
     governanceApproved: true,
     submitted: false,
+    reviewRequested: false,
   },
 ];
 
@@ -162,6 +186,7 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
   const [builderOpen, setBuilderOpen] = useState(false);
   const [currentStage, setCurrentStage] = useState(1);
   const [pageDeployments, setPageDeployments] = useState<PageDeployment[]>(SEED_PAGE_DEPLOYMENTS);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(DEFAULT_SELECTED_ASSET_IDS);
   const [prompt, setPrompt] = useState(MOCK_DATA.prompt);
 
@@ -203,6 +228,51 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
   const markGovernanceApproved = (id: string) => patchDeployment(id, { governanceApproved: true });
   const markSubmitted = (id: string) => patchDeployment(id, { submitted: true });
 
+  const stamp = () =>
+    new Date().toLocaleString("en-US", {
+      month: "short",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  const submitForReview = (id: string) => {
+    const page = pageDeployments.find((p) => p.id === id);
+    patchDeployment(id, { reviewRequested: true });
+    setNotifications((prev) => [
+      {
+        id: `ntf-${id}-${Date.now()}`,
+        pageId: id,
+        channel: "Review",
+        severity: "Action Required",
+        title: "Page submitted for release approval",
+        message: `${page?.name ?? "Page"} (v${page?.version ?? ""}) passed tests and governance and is awaiting final approval before production.`,
+        timestamp: stamp(),
+        status: "pending",
+      },
+      ...prev,
+    ]);
+  };
+
+  const approveNotification = (id: string) => {
+    const notif = notifications.find((n) => n.id === id);
+    const page = notif?.pageId ? pageDeployments.find((p) => p.id === notif.pageId) : undefined;
+    setNotifications((prev) =>
+      prev.map((n) =>
+        n.id === id
+          ? {
+              ...n,
+              status: "approved",
+              severity: "Success",
+              title: "Release approved",
+              message: `${page?.name ?? "Page"} (v${page?.version ?? ""}) was approved and promoted to production.`,
+            }
+          : n
+      )
+    );
+    if (notif?.pageId) markSubmitted(notif.pageId);
+  };
+
   const addPageDeployment = (name: string) => {
     const slug = name
       .toLowerCase()
@@ -234,6 +304,7 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
       testsPassed: false,
       governanceApproved: false,
       submitted: false,
+      reviewRequested: false,
     };
     setPageDeployments((prev) => [record, ...prev]);
   };
@@ -252,6 +323,9 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
         markTestsPassed,
         markGovernanceApproved,
         markSubmitted,
+        submitForReview,
+        notifications,
+        approveNotification,
         selectedAssetIds,
         toggleAsset,
         clearSelectedAssets,

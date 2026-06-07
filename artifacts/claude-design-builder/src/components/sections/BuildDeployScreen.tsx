@@ -15,6 +15,7 @@ import {
   Rocket,
   Cloud,
   GitBranch,
+  Github,
   ExternalLink,
 } from "lucide-react";
 import { DeploymentValidationModal } from "./DeploymentValidationModal";
@@ -277,7 +278,7 @@ function PageBuildRow({
               <span className="text-xs text-slate-400">{page.timestamp}</span>
             </div>
             <div className="text-xs text-slate-500 font-mono mt-1 break-all">{page.bundle}</div>
-            <div className="flex items-center gap-x-4 gap-y-1 flex-wrap mt-1.5 text-xs">
+            <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap mt-2 text-xs">
               <span className="text-slate-500">
                 Version <span className="font-mono text-slate-700">{page.version}</span>
               </span>
@@ -285,13 +286,16 @@ function PageBuildRow({
                 href={`https://github.com/${page.repo}/tree/${page.commit}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-emerald-700 hover:underline"
+                className="group inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 font-medium text-emerald-800 shadow-sm transition-colors hover:bg-emerald-100 hover:border-emerald-400"
               >
-                <GitBranch className="w-3.5 h-3.5 shrink-0" />
+                <Github className="w-3.5 h-3.5 shrink-0" />
                 <span className="font-mono">{page.repo}</span>
-                <span className="text-slate-400 font-mono">@{page.branch}</span>
-                <span className="font-mono text-slate-500">#{page.commit}</span>
-                <ExternalLink className="w-3 h-3 shrink-0" />
+                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] text-emerald-700 group-hover:bg-emerald-200">
+                  <GitBranch className="w-3 h-3" />
+                  {page.branch}
+                </span>
+                <span className="font-mono text-[10px] text-emerald-600">#{page.commit}</span>
+                <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
               </a>
             </div>
             <button className="mt-2 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700">

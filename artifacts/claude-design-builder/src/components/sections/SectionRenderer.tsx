@@ -5,6 +5,7 @@ import { BuildDeployScreen } from "./BuildDeployScreen";
 import { TestCenterScreen } from "./TestCenterScreen";
 import { GovernanceScreen } from "./GovernanceScreen";
 import { SubmitForReviewScreen } from "./SubmitForReviewScreen";
+import { NotificationsScreen } from "./NotificationsScreen";
 import { PlaceholderScreen } from "./PlaceholderScreen";
 import {
   LayoutGrid,
@@ -16,7 +17,6 @@ import {
   LayoutPanelTop,
   Network,
   PlayCircle,
-  Bell,
   BarChart3,
   Store,
   Settings,
@@ -25,7 +25,14 @@ import {
 const PLACEHOLDERS: Record<
   Exclude<
     SectionId,
-    "asset-registry" | "pages" | "rule-manager" | "build-deploy" | "test-center" | "governance" | "submit-for-review"
+    | "asset-registry"
+    | "pages"
+    | "rule-manager"
+    | "build-deploy"
+    | "test-center"
+    | "governance"
+    | "submit-for-review"
+    | "notifications"
   >,
   { title: string; description: string; icon: typeof LayoutGrid }
 > = {
@@ -38,7 +45,6 @@ const PLACEHOLDERS: Record<
   "custom-views": { title: "Custom Views", description: "Compose tailored views over your unified data context.", icon: LayoutPanelTop },
   "unified-data-context": { title: "Unified Data Context", description: "Explore the connected graph of people, time, and pay data.", icon: Network },
   executions: { title: "Executions", description: "Monitor live and historical runs of workflows and functions.", icon: PlayCircle },
-  notifications: { title: "Notifications", description: "Configure alerts for executions, approvals, and incidents.", icon: Bell },
   analytics: { title: "Analytics", description: "Measure adoption and performance across your extensions.", icon: BarChart3 },
   marketplace: { title: "Marketplace", description: "Discover and install pre-built extensions and assets.", icon: Store },
   settings: { title: "Settings", description: "Manage workspace preferences, members, and access.", icon: Settings },
@@ -53,6 +59,7 @@ export function SectionRenderer() {
   if (activeSection === "test-center") return <TestCenterScreen />;
   if (activeSection === "governance") return <GovernanceScreen />;
   if (activeSection === "submit-for-review") return <SubmitForReviewScreen />;
+  if (activeSection === "notifications") return <NotificationsScreen />;
 
   const meta = PLACEHOLDERS[activeSection as keyof typeof PLACEHOLDERS];
   return <PlaceholderScreen title={meta.title} description={meta.description} icon={meta.icon} />;
