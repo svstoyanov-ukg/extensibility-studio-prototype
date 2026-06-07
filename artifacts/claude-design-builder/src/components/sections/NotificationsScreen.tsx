@@ -12,6 +12,7 @@ import {
   Filter,
   ChevronDown,
   CheckCircle2,
+  XCircle,
   AlertTriangle,
   Info,
   ShieldCheck,
@@ -22,7 +23,7 @@ const CHANNELS: NotificationChannel[] = ["Review", "Deployment", "Workflow", "Sy
 const SEVERITIES: NotificationSeverity[] = ["Action Required", "Info", "Success"];
 
 export function NotificationsScreen() {
-  const { notifications, approveNotification } = useBuilder();
+  const { notifications, approveNotification, rejectNotification } = useBuilder();
   const [channel, setChannel] = useState<"all" | NotificationChannel>("all");
   const [severity, setSeverity] = useState<"all" | NotificationSeverity>("all");
 
@@ -69,7 +70,12 @@ export function NotificationsScreen() {
       ) : (
         <div className="space-y-3">
           {filtered.map((n) => (
-            <NotificationRow key={n.id} notification={n} onApprove={() => approveNotification(n.id)} />
+            <NotificationRow
+              key={n.id}
+              notification={n}
+              onApprove={() => approveNotification(n.id)}
+              onReject={() => rejectNotification(n.id)}
+            />
           ))}
         </div>
       )}
@@ -138,14 +144,16 @@ const CHANNEL_ICONS: Record<NotificationChannel, typeof Info> = {
 function NotificationRow({
   notification: n,
   onApprove,
+  onReject,
 }: {
   notification: AppNotification;
   onApprove: () => void;
+  onReject: () => void;
 }) {
   const sev = SEVERITY_STYLES[n.severity];
   const SevIcon = sev.icon;
   const ChannelIcon = CHANNEL_ICONS[n.channel];
-  const canApprove = n.channel === "Review" && n.status === "pending";
+  const canDecide = n.channel === "Review" && n.status === "pending";
 
   return (
     <div className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm flex items-start gap-4">
@@ -166,6 +174,11 @@ function NotificationRow({
               <CheckCircle2 className="w-3 h-3" /> Approved
             </Badge>
           )}
+          {n.status === "rejected" && (
+            <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 shadow-none gap-1">
+              <XCircle className="w-3 h-3" /> Rejected
+            </Badge>
+          )}
         </div>
         <p className="text-sm text-slate-600 mt-1">{n.message}</p>
         <div className="flex items-center gap-2 mt-2.5 flex-wrap">
@@ -179,13 +192,21 @@ function NotificationRow({
         </div>
       </div>
 
-      {canApprove && (
-        <button
-          onClick={onApprove}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium shrink-0 bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
-        >
-          <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-        </button>
+      {canDecide && (
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={onReject}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium border border-red-200 text-red-700 bg-white hover:bg-red-50 transition-colors"
+          >
+            <XCircle className="w-3.5 h-3.5" /> Reject
+          </button>
+          <button
+            onClick={onApprove}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium bg-[#005151] text-white hover:bg-[#003d3d] transition-colors"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+          </button>
+        </div>
       )}
     </div>
   );

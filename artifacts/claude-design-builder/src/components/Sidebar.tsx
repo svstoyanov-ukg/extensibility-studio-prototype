@@ -33,7 +33,7 @@ type IconType = typeof LayoutGrid;
 
 export function Sidebar() {
   const { activeSection, setActiveSection } = useNavigation();
-  const [dataServicesOpen, setDataServicesOpen] = useState(true);
+  const [dataServicesOpen, setDataServicesOpen] = useState(false);
   const [deploymentOpen, setDeploymentOpen] = useState(false);
 
   return (

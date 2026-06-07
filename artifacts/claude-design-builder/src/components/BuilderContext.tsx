@@ -74,7 +74,7 @@ export type AppNotification = {
   title: string;
   message: string;
   timestamp: string;
-  status: "pending" | "approved";
+  status: "pending" | "approved" | "rejected";
 };
 
 export const PIPELINE_STEPS = [
@@ -118,6 +118,7 @@ export type BuilderState = {
   // Notifications (review approvals land here)
   notifications: AppNotification[];
   approveNotification: (id: string) => void;
+  rejectNotification: (id: string) => void;
 
   // Step 1 - Registry
   selectedAssetIds: string[];
@@ -337,6 +338,25 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
     if (notif?.pageId) markSubmitted(notif.pageId);
   };
 
+  const rejectNotification = (id: string) => {
+    const notif = notifications.find((n) => n.id === id);
+    const page = notif?.pageId ? pageDeployments.find((p) => p.id === notif.pageId) : undefined;
+    setNotifications((prev) =>
+      prev.map((n) =>
+        n.id === id
+          ? {
+              ...n,
+              status: "rejected",
+              severity: "Action Required",
+              title: "Release rejected",
+              message: `${page?.name ?? "Page"} (v${page?.version ?? ""}) was sent back for changes and will not be promoted to production.`,
+            }
+          : n
+      )
+    );
+    if (notif?.pageId) patchDeployment(notif.pageId, { reviewRequested: false });
+  };
+
   const addPageDeployment = (name: string) => {
     const slug = name
       .toLowerCase()
@@ -390,6 +410,7 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
         submitForReview,
         notifications,
         approveNotification,
+        rejectNotification,
         selectedAssetIds,
         toggleAsset,
         clearSelectedAssets,

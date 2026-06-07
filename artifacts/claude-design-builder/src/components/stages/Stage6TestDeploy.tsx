@@ -2,12 +2,41 @@ import { useState } from "react";
 import { useBuilder } from "../BuilderContext";
 import { useNavigation } from "../NavigationContext";
 import { MOCK_DATA } from "@/data/mockData";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, GitBranchPlus, Download, Code2, Play, GitBranch, ArrowRight } from "lucide-react";
+import {
+  CheckCircle2,
+  GitBranchPlus,
+  Download,
+  FileCode2,
+  FileJson,
+  FileText,
+  Globe,
+  GitBranch,
+  Copy,
+  ArrowRight,
+  Files,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+type GeneratedFile = {
+  name: string;
+  type: string;
+  size: string;
+  icon: typeof FileCode2;
+};
+
+const GENERATED_FILES: GeneratedFile[] = [
+  { name: "index.html", type: "Markup", size: "2.4 KB", icon: FileCode2 },
+  { name: "styles.css", type: "Stylesheet", size: "3.1 KB", icon: FileCode2 },
+  { name: "app.js", type: "JavaScript", size: "1.8 KB", icon: FileCode2 },
+  { name: "manifest.json", type: "Manifest", size: "0.5 KB", icon: FileJson },
+  { name: "assets/icon.svg", type: "Asset", size: "1.2 KB", icon: FileCode2 },
+];
+
+const GIT_REPO_URL = "https://git.ukg.dev/ext-studio/global-pto-request.git";
+const GIT_BRANCH = "feature/global-pto-request";
 
 export function Stage6TestDeploy() {
   const data = MOCK_DATA.test;
@@ -16,7 +45,6 @@ export function Stage6TestDeploy() {
   const { setActiveSection } = useNavigation();
   const [isAdding, setIsAdding] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
-  const [activeRole, setActiveRole] = useState("employee");
 
   const pageName = "Global PTO Request";
 
@@ -39,32 +67,37 @@ export function Stage6TestDeploy() {
     setActiveSection("build-deploy");
   };
 
+  const handleExport = (label: string) => {
+    toast({
+      title: `${label} started`,
+      description: `Generating ${label.toLowerCase()} for ${pageName}…`,
+      variant: "default",
+    });
+  };
+
+  const handleCopyGit = () => {
+    navigator.clipboard?.writeText(GIT_REPO_URL).catch(() => {});
+    toast({
+      title: "Repository URL copied",
+      description: GIT_REPO_URL,
+      variant: "default",
+    });
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Test & Deploy</h2>
-          <p className="text-slate-500 mt-1">Review test coverage and add this page to the deployment pipeline.</p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Test &amp; Deploy</h2>
+          <p className="text-slate-500 mt-1">Review the generated files and choose where this page goes next.</p>
         </div>
-        {!isAdded ? (
-          <Button
-            onClick={handleAddToPipeline}
-            disabled={isAdding}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white min-w-[220px]"
-          >
-            {isAdding ? (
-              <span className="flex items-center">Adding...</span>
-            ) : (
-              <span className="flex items-center"><GitBranchPlus className="w-4 h-4 mr-2" /> Add to Deployment Pipeline</span>
-            )}
-          </Button>
-        ) : (
+        {isAdded && (
           <div className="flex items-center gap-3">
             <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 px-4 py-2 text-sm shadow-none">
               <CheckCircle2 className="w-4 h-4 mr-2" /> Added to Pipeline
             </Badge>
-            <Button onClick={goToPipeline} variant="outline" className="border-emerald-200 text-emerald-700 hover:bg-emerald-50">
-              View in Build & Deploy <ArrowRight className="w-4 h-4 ml-2" />
+            <Button onClick={goToPipeline} variant="outline" className="border-[#005151]/30 text-[#005151] hover:bg-[#005151]/5">
+              View in Build &amp; Deploy <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </div>
         )}
@@ -75,75 +108,66 @@ export function Stage6TestDeploy() {
           <Card className="shadow-sm">
             <CardHeader className="pb-3 border-b border-slate-100">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-semibold">Test Scenarios</CardTitle>
-                <div className="flex gap-2">
-                  <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">{data.testingResults.testsCasesPassed} Passed</Badge>
-                  <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200">{data.testingResults.testCasesFailed} Failed</Badge>
-                </div>
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <Files className="w-5 h-5 text-slate-500" /> Generated Files
+                </CardTitle>
+                <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200">
+                  {GENERATED_FILES.length} files
+                </Badge>
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <Tabs value={activeRole} onValueChange={setActiveRole} className="w-full">
-                <div className="bg-slate-50 p-2 border-b border-slate-100">
-                  <TabsList className="bg-transparent border-0 h-8">
-                    <TabsTrigger value="employee" className="data-[state=active]:bg-white data-[state=active]:shadow-sm text-xs">Employee Tests</TabsTrigger>
-                    <TabsTrigger value="manager" className="data-[state=active]:bg-white data-[state=active]:shadow-sm text-xs">Manager Tests</TabsTrigger>
-                    <TabsTrigger value="admin" className="data-[state=active]:bg-white data-[state=active]:shadow-sm text-xs">Admin Tests</TabsTrigger>
-                  </TabsList>
-                </div>
-                
-                <div className="p-4 space-y-3">
-                  {activeRole === 'employee' && (
-                    <>
-                      <TestRow title="Renders PTO Balance correctly from FaaS" status="pass" />
-                      <TestRow title="Location rules filter PTO types dropdown" status="pass" />
-                      <TestRow title="Prevents submit if requested > remaining" status="pass" />
-                      <TestRow title="Workflow triggers on successful form submit" status="pass" />
-                    </>
-                  )}
-                  {activeRole === 'manager' && (
-                    <>
-                      <TestRow title="Loads team pending requests" status="pass" />
-                      <TestRow title="Approve button triggers ApproveRequest workflow" status="pass" />
-                      <TestRow title="Deny button triggers DenyRequest workflow" status="pass" />
-                    </>
-                  )}
-                  {activeRole === 'admin' && (
-                    <>
-                      <TestRow title="Loads all company requests (read-only)" status="pass" />
-                      <TestRow title="Compliance summary aggregates correctly" status="pass" />
-                    </>
-                  )}
-                </div>
-              </Tabs>
+              <ul className="divide-y divide-slate-100">
+                {GENERATED_FILES.map((file) => {
+                  const FileIcon = file.icon;
+                  return (
+                    <li key={file.name} className="flex items-center justify-between px-4 py-3 hover:bg-slate-50/70 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-md bg-[#005151]/5 border border-[#005151]/10 flex items-center justify-center shrink-0">
+                          <FileIcon className="w-[18px] h-[18px] text-[#005151]" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-slate-800 truncate font-mono">{file.name}</div>
+                          <div className="text-xs text-slate-400">{file.type}</div>
+                        </div>
+                      </div>
+                      <span className="text-xs text-slate-500 tabular-nums shrink-0">{file.size}</span>
+                    </li>
+                  );
+                })}
+              </ul>
             </CardContent>
           </Card>
 
           <Card className="shadow-sm">
             <CardHeader className="pb-3 border-b border-slate-100">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Code2 className="w-5 h-5 text-slate-500" /> Generated Source
+                <GitBranch className="w-5 h-5 text-slate-500" /> Git Repository
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0 bg-[#0d1117] rounded-b-lg overflow-hidden">
-              <Tabs defaultValue="html" className="w-full">
-                <TabsList className="bg-black/50 border-b border-white/10 rounded-none w-full justify-start p-0 h-10">
-                  <TabsTrigger value="html" className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-slate-400">index.html</TabsTrigger>
-                  <TabsTrigger value="css" className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-slate-400">styles.css</TabsTrigger>
-                  <TabsTrigger value="js" className="rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:bg-transparent data-[state=active]:text-white text-slate-400">app.js</TabsTrigger>
-                </TabsList>
-                <div className="p-4 font-mono text-sm text-slate-300 overflow-x-auto min-h-[200px]">
-                  <TabsContent value="html" className="m-0 mt-2">
-                    <pre><code>{data.generatedCode.html}</code></pre>
-                  </TabsContent>
-                  <TabsContent value="css" className="m-0 mt-2">
-                    <pre><code>{data.generatedCode.css}</code></pre>
-                  </TabsContent>
-                  <TabsContent value="js" className="m-0 mt-2">
-                    <pre><code>{data.generatedCode.javascript}</code></pre>
-                  </TabsContent>
+            <CardContent className="pt-4 space-y-3">
+              <div>
+                <div className="text-xs font-semibold text-slate-500 uppercase mb-1.5">Repository URL</div>
+                <div className="flex items-center gap-2">
+                  <code className="flex-1 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded px-3 py-2 font-mono truncate">
+                    {GIT_REPO_URL}
+                  </code>
+                  <Button variant="outline" size="icon" onClick={handleCopyGit} className="shrink-0" aria-label="Copy repository URL">
+                    <Copy className="w-4 h-4" />
+                  </Button>
                 </div>
-              </Tabs>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-slate-500">
+                <GitBranch className="w-4 h-4 text-slate-400" />
+                <span>Branch</span>
+                <code className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded font-mono text-xs">{GIT_BRANCH}</code>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-slate-500 uppercase mb-1.5">Clone</div>
+                <pre className="text-xs p-3 bg-[#0d1117] text-slate-300 rounded font-mono overflow-x-auto">
+                  git clone {GIT_REPO_URL}
+                </pre>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -151,8 +175,42 @@ export function Stage6TestDeploy() {
         <div className="col-span-1 space-y-6">
           <Card className="shadow-sm">
             <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50">
+              <CardTitle className="text-sm font-semibold">Actions</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4 space-y-2.5">
+              {!isAdded ? (
+                <Button
+                  onClick={handleAddToPipeline}
+                  disabled={isAdding}
+                  className="w-full bg-[#005151] hover:bg-[#003d3d] text-white justify-start"
+                >
+                  {isAdding ? (
+                    <span className="flex items-center">Adding…</span>
+                  ) : (
+                    <span className="flex items-center"><GitBranchPlus className="w-4 h-4 mr-2" /> Add to Deployment Pipeline</span>
+                  )}
+                </Button>
+              ) : (
+                <Button onClick={goToPipeline} className="w-full bg-[#005151] hover:bg-[#003d3d] text-white justify-start">
+                  <ArrowRight className="w-4 h-4 mr-2" /> Open in Build &amp; Deploy
+                </Button>
+              )}
+              <Button variant="outline" onClick={() => handleExport("Export as PDF")} className="w-full justify-start">
+                <FileText className="w-4 h-4 mr-2" /> Export as PDF
+              </Button>
+              <Button variant="outline" onClick={() => handleExport("Export as Standalone HTML")} className="w-full justify-start">
+                <Globe className="w-4 h-4 mr-2" /> Export as Standalone HTML
+              </Button>
+              <Button variant="outline" onClick={() => handleExport("Download Bundle")} className="w-full justify-start">
+                <Download className="w-4 h-4 mr-2" /> Download Bundle (.zip)
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-sm">
+            <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-blue-500" /> Deployment Meta
+                <GitBranch className="w-4 h-4 text-[#005151]" /> Deployment Meta
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
@@ -166,39 +224,10 @@ export function Stage6TestDeploy() {
                   feat(pto): auto-generated global PTO request app from builder
                 </div>
               </div>
-              <div>
-                 <div className="text-xs font-semibold text-slate-500 uppercase mb-1">Manifest</div>
-                 <pre className="text-xs p-3 bg-[#0d1117] text-slate-300 rounded font-mono overflow-x-auto">
-                   {data.generatedCode.manifest}
-                 </pre>
-              </div>
-
-              {isAdded && (
-                <Button variant="outline" className="w-full mt-4 flex items-center justify-center gap-2">
-                  <Download className="w-4 h-4" /> Download Bundle
-                </Button>
-              )}
             </CardContent>
           </Card>
         </div>
       </div>
-    </div>
-  );
-}
-
-function TestRow({ title, status }: { title: string, status: 'pass' | 'fail' }) {
-  return (
-    <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-md shadow-sm">
-      <div className="flex items-center gap-3">
-        {status === 'pass' ? 
-          <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" /> : 
-          <XCircle className="w-5 h-5 text-red-500 shrink-0" />
-        }
-        <span className="text-sm text-slate-700">{title}</span>
-      </div>
-      <Badge variant="outline" className={status === 'pass' ? 'text-emerald-600 bg-emerald-50 border-emerald-200' : 'text-red-600 bg-red-50 border-red-200'}>
-        {status.toUpperCase()}
-      </Badge>
     </div>
   );
 }
