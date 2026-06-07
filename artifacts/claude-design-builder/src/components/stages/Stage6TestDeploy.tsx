@@ -1,31 +1,42 @@
 import { useState } from "react";
 import { useBuilder } from "../BuilderContext";
+import { useNavigation } from "../NavigationContext";
 import { MOCK_DATA } from "@/data/mockData";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Rocket, Download, Code2, Play, GitBranch } from "lucide-react";
+import { CheckCircle2, XCircle, GitBranchPlus, Download, Code2, Play, GitBranch, ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export function Stage6TestDeploy() {
   const data = MOCK_DATA.test;
   const { toast } = useToast();
-  const [isDeploying, setIsDeploying] = useState(false);
-  const [isDeployed, setIsDeployed] = useState(false);
+  const { addPageDeployment, closeBuilder } = useBuilder();
+  const { setActiveSection } = useNavigation();
+  const [isAdding, setIsAdding] = useState(false);
+  const [isAdded, setIsAdded] = useState(false);
   const [activeRole, setActiveRole] = useState("employee");
 
-  const handleDeploy = () => {
-    setIsDeploying(true);
+  const pageName = "Global PTO Request";
+
+  const handleAddToPipeline = () => {
+    setIsAdding(true);
     setTimeout(() => {
-      setIsDeploying(false);
-      setIsDeployed(true);
+      addPageDeployment(pageName);
+      setIsAdding(false);
+      setIsAdded(true);
       toast({
-        title: "Successfully Deployed!",
-        description: "Global PTO system is now live on the platform.",
+        title: "Added to Deployment Pipeline",
+        description: "Your page build was queued under Deployment → Build & Deploy.",
         variant: "default",
       });
-    }, 1500);
+    }, 1200);
+  };
+
+  const goToPipeline = () => {
+    closeBuilder();
+    setActiveSection("build-deploy");
   };
 
   return (
@@ -33,24 +44,29 @@ export function Stage6TestDeploy() {
       <div className="flex items-start justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Test & Deploy</h2>
-          <p className="text-slate-500 mt-1">Review test coverage and finalize deployment.</p>
+          <p className="text-slate-500 mt-1">Review test coverage and add this page to the deployment pipeline.</p>
         </div>
-        {!isDeployed ? (
-          <Button 
-            onClick={handleDeploy} 
-            disabled={isDeploying}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white min-w-[160px]"
+        {!isAdded ? (
+          <Button
+            onClick={handleAddToPipeline}
+            disabled={isAdding}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white min-w-[220px]"
           >
-            {isDeploying ? (
-              <span className="flex items-center">Deploying...</span>
+            {isAdding ? (
+              <span className="flex items-center">Adding...</span>
             ) : (
-              <span className="flex items-center"><Rocket className="w-4 h-4 mr-2" /> Complete & Deploy</span>
+              <span className="flex items-center"><GitBranchPlus className="w-4 h-4 mr-2" /> Add to Deployment Pipeline</span>
             )}
           </Button>
         ) : (
-          <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 px-4 py-2 text-sm shadow-none">
-            <CheckCircle2 className="w-4 h-4 mr-2" /> Deployment Active
-          </Badge>
+          <div className="flex items-center gap-3">
+            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 px-4 py-2 text-sm shadow-none">
+              <CheckCircle2 className="w-4 h-4 mr-2" /> Added to Pipeline
+            </Badge>
+            <Button onClick={goToPipeline} variant="outline" className="border-emerald-200 text-emerald-700 hover:bg-emerald-50">
+              View in Build & Deploy <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          </div>
         )}
       </div>
 
@@ -157,7 +173,7 @@ export function Stage6TestDeploy() {
                  </pre>
               </div>
 
-              {isDeployed && (
+              {isAdded && (
                 <Button variant="outline" className="w-full mt-4 flex items-center justify-center gap-2">
                   <Download className="w-4 h-4" /> Download Bundle
                 </Button>

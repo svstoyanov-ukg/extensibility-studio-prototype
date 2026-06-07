@@ -23,7 +23,9 @@ import {
   ChevronDown,
   ChevronUp,
   Boxes,
-  History,
+  FlaskConical,
+  ShieldCheck,
+  Send,
   Pin,
 } from "lucide-react";
 
@@ -86,8 +88,10 @@ export function Sidebar() {
             open={deploymentOpen}
             onToggle={() => setDeploymentOpen((v) => !v)}
           >
-            <SubRow num={1} icon={Boxes} label="Environments" section="environments" active={activeSection === "environments"} onSelect={setActiveSection} />
-            <SubRow num={2} icon={History} label="Release History" section="release-history" active={activeSection === "release-history"} onSelect={setActiveSection} />
+            <SubRow num={1} icon={Boxes} label="Build & Deploy" section="build-deploy" active={activeSection === "build-deploy"} onSelect={setActiveSection} />
+            <SubRow num={2} icon={FlaskConical} label="Test Center" section="test-center" active={activeSection === "test-center"} onSelect={setActiveSection} />
+            <SubRow num={3} icon={ShieldCheck} label="Governance" section="governance" active={activeSection === "governance"} onSelect={setActiveSection} />
+            <SubRow num={4} icon={Send} label="Submit for Review" section="submit-for-review" active={activeSection === "submit-for-review"} onSelect={setActiveSection} />
           </ExpandableRow>
           <NavRow icon={Bell} label="Notifications" section="notifications" active={activeSection === "notifications"} onSelect={setActiveSection} />
         </Section>
