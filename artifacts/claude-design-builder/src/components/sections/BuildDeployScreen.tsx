@@ -1,9 +1,20 @@
 import { useState } from "react";
-import { useBuilder, PageDeployment } from "../BuilderContext";
+import { useBuilder, PageDeployment, PIPELINE_STEPS, pipelineProgress } from "../BuilderContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Puzzle, Table2, Files, RefreshCw, Plus, ChevronDown, CheckCircle2, XCircle, Rocket } from "lucide-react";
+import {
+  Puzzle,
+  Table2,
+  Files,
+  RefreshCw,
+  Plus,
+  ChevronDown,
+  CheckCircle2,
+  XCircle,
+  Rocket,
+  Cloud,
+} from "lucide-react";
 import { DeploymentValidationModal } from "./DeploymentValidationModal";
 
 type RecordType = "extensions" | "extension-tables" | "pages";
@@ -80,39 +91,23 @@ const SECTION_META: Record<RecordType, { title: string; description: string }> =
   },
   pages: {
     title: "Page Builds",
-    description: "Build page bundles generated from the page builder, then deploy to sandbox.",
+    description: "Build page bundles from the page builder, then move them through the deployment pipeline.",
   },
 };
 
-function toBuildRecord(p: PageDeployment): BuildRecord {
-  return {
-    id: p.id,
-    name: p.name,
-    status: p.status === "Succeeded" ? "Succeeded" : "Failed",
-    timestamp: p.timestamp,
-    bundle: p.bundle,
-    deployed: p.deployed,
-  };
-}
+type ValidationTarget = { id: string; name: string; isPage: boolean };
 
 export function BuildDeployScreen() {
-  const { pageDeployments } = useBuilder();
+  const { pageDeployments, markSandboxDeployed } = useBuilder();
   const [recordType, setRecordType] = useState<RecordType>("pages");
-  const [validating, setValidating] = useState<BuildRecord | null>(null);
+  const [validating, setValidating] = useState<ValidationTarget | null>(null);
   const [extraDeployed, setExtraDeployed] = useState<Set<string>>(new Set());
 
-  const rawRecords: BuildRecord[] =
-    recordType === "extensions"
-      ? EXTENSION_BUILDS
-      : recordType === "extension-tables"
-      ? EXTENSION_TABLE_BUILDS
-      : pageDeployments.map(toBuildRecord);
-
-  const records: BuildRecord[] = rawRecords.map((r) =>
-    extraDeployed.has(r.id) ? { ...r, deployed: true } : r
-  );
-
   const meta = SECTION_META[recordType];
+
+  const staticRecords: BuildRecord[] = (
+    recordType === "extensions" ? EXTENSION_BUILDS : EXTENSION_TABLE_BUILDS
+  ).map((r) => (extraDeployed.has(r.id) ? { ...r, deployed: true } : r));
 
   return (
     <div className="space-y-6">
@@ -161,17 +156,29 @@ export function BuildDeployScreen() {
         <div className="px-5 py-3 border-b border-slate-100">
           <h4 className="text-base font-semibold text-slate-900">Build History</h4>
         </div>
-        {records.length === 0 ? (
-          <div className="px-5 py-12 text-center text-sm text-slate-400">
-            No builds yet. Add a page from the builder to create your first build.
-          </div>
+        {recordType === "pages" ? (
+          pageDeployments.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {pageDeployments.map((page) => (
+                <PageBuildRow
+                  key={page.id}
+                  page={page}
+                  onValidateDeploy={() => setValidating({ id: page.id, name: page.name, isPage: true })}
+                />
+              ))}
+            </div>
+          )
+        ) : staticRecords.length === 0 ? (
+          <EmptyState />
         ) : (
           <div className="divide-y divide-slate-100">
-            {records.map((record) => (
+            {staticRecords.map((record) => (
               <BuildRow
                 key={record.id}
                 record={record}
-                onValidateDeploy={() => setValidating(record)}
+                onValidateDeploy={() => setValidating({ id: record.id, name: record.name, isPage: false })}
               />
             ))}
           </div>
@@ -185,11 +192,123 @@ export function BuildDeployScreen() {
         }}
         buildName={validating?.name ?? null}
         onDeployed={() => {
-          if (validating) {
-            setExtraDeployed((prev) => new Set(prev).add(validating.id));
-          }
+          if (!validating) return;
+          if (validating.isPage) markSandboxDeployed(validating.id);
+          else setExtraDeployed((prev) => new Set(prev).add(validating.id));
         }}
       />
+    </div>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="px-5 py-12 text-center text-sm text-slate-400">
+      No builds yet. Add a page from the builder to create your first build.
+    </div>
+  );
+}
+
+function PipelineTracker({ flags }: { flags: boolean[] }) {
+  const currentIndex = flags.findIndex((f) => !f);
+  return (
+    <div className="mt-3 ml-11 flex items-center">
+      {PIPELINE_STEPS.map((step, idx) => {
+        const done = flags[idx];
+        const active = idx === currentIndex;
+        return (
+          <div key={step.id} className="flex items-center">
+            <div className="flex items-center gap-1.5">
+              <span
+                className={cn(
+                  "w-4 h-4 rounded-full flex items-center justify-center border text-[9px]",
+                  done && "bg-emerald-600 border-emerald-600 text-white",
+                  active && "bg-emerald-50 border-emerald-500 text-emerald-600",
+                  !done && !active && "bg-white border-slate-200 text-slate-300"
+                )}
+              >
+                {done ? <CheckCircle2 className="w-3 h-3" /> : idx + 1}
+              </span>
+              <span
+                className={cn(
+                  "text-[11px] whitespace-nowrap",
+                  done ? "text-slate-600" : active ? "text-emerald-700 font-medium" : "text-slate-400"
+                )}
+              >
+                {step.label}
+              </span>
+            </div>
+            {idx < PIPELINE_STEPS.length - 1 && (
+              <div className={cn("w-6 h-px mx-2", flags[idx] ? "bg-emerald-400" : "bg-slate-200")} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function PageBuildRow({
+  page,
+  onValidateDeploy,
+}: {
+  page: PageDeployment;
+  onValidateDeploy: () => void;
+}) {
+  const progress = pipelineProgress(page);
+  return (
+    <div className="px-5 py-4">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-semibold text-sm text-slate-900">{page.name}</span>
+              <Badge
+                variant="outline"
+                className="text-[10px] uppercase tracking-wide shadow-none bg-emerald-50 text-emerald-700 border-emerald-200"
+              >
+                Build {page.status}
+              </Badge>
+              <span className="text-xs text-slate-400">{page.timestamp}</span>
+            </div>
+            <div className="text-xs text-slate-500 font-mono mt-1 break-all">{page.bundle}</div>
+            <button className="mt-2 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700">
+              <ChevronDown className="w-3.5 h-3.5" /> Show log
+            </button>
+          </div>
+        </div>
+        <div className="shrink-0">
+          {progress.fullyDeployed ? (
+            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 shadow-none">
+              <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Deployed
+            </Badge>
+          ) : page.sandboxDeployed ? (
+            <Badge variant="outline" className="bg-sky-50 text-sky-700 border-sky-200 shadow-none">
+              <Cloud className="w-3.5 h-3.5 mr-1" /> In Sandbox
+            </Badge>
+          ) : (
+            <Button
+              size="sm"
+              onClick={onValidateDeploy}
+              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+            >
+              <Rocket className="w-3.5 h-3.5 mr-1.5" /> Validate &amp; Deploy
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <PipelineTracker flags={progress.flags} />
+
+      {!progress.fullyDeployed && (
+        <p className="mt-2 ml-11 text-[11px] text-slate-400">
+          {progress.done} of {progress.total} stages complete · Next:{" "}
+          <span className="text-slate-600 font-medium">{progress.currentLabel}</span>
+        </p>
+      )}
     </div>
   );
 }

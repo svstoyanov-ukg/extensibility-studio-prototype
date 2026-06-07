@@ -8,8 +8,33 @@ export type PageDeployment = {
   bundle: string;
   status: "Succeeded";
   timestamp: string;
-  deployed: boolean;
+  // 4-stage deployment pipeline (mirrors the Deployment sections)
+  sandboxDeployed: boolean; // Stage 1 - Build & Deploy
+  testsPassed: boolean; // Stage 2 - Test Center
+  governanceApproved: boolean; // Stage 3 - Governance
+  submitted: boolean; // Stage 4 - Submit for Review (-> production)
 };
+
+export const PIPELINE_STEPS = [
+  { id: "build", label: "Build & Deploy", section: "build-deploy" },
+  { id: "test", label: "Test Center", section: "test-center" },
+  { id: "governance", label: "Governance", section: "governance" },
+  { id: "review", label: "Submit for Review", section: "submit-for-review" },
+] as const;
+
+export function pipelineProgress(p: PageDeployment) {
+  const flags = [p.sandboxDeployed, p.testsPassed, p.governanceApproved, p.submitted];
+  const done = flags.filter(Boolean).length;
+  const currentIndex = flags.findIndex((f) => !f);
+  return {
+    flags,
+    done,
+    total: flags.length,
+    fullyDeployed: done === flags.length,
+    currentIndex,
+    currentLabel: currentIndex === -1 ? "Deployed" : PIPELINE_STEPS[currentIndex].label,
+  };
+}
 
 export type BuilderState = {
   builderOpen: boolean;
@@ -22,6 +47,10 @@ export type BuilderState = {
   // Deployment pipeline (Pages record type)
   pageDeployments: PageDeployment[];
   addPageDeployment: (name: string) => void;
+  markSandboxDeployed: (id: string) => void;
+  markTestsPassed: (id: string) => void;
+  markGovernanceApproved: (id: string) => void;
+  markSubmitted: (id: string) => void;
 
   // Step 1 - Registry
   selectedAssetIds: string[];
@@ -57,15 +86,33 @@ const DEFAULT_SELECTED_ASSET_IDS = [
   "pto-notify-manager",
 ];
 
+// Seeds are intentionally placed at different pipeline stages so each
+// Deployment section has a representative, actionable record. Nothing starts
+// fully "Deployed" — a page only reaches that state after all 4 stages.
 const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
   {
-    id: "pg-pto-request-v2",
-    name: "pto-request-form-v2",
-    version: "26.06.05.02",
-    bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/pto-request-form-v2:6a1f8e2-3bd9-4a02-91ce-22fb19ab77c1",
+    id: "pg-shift-swap-v1",
+    name: "shift-swap-form-v1",
+    version: "26.06.06.01",
+    bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/shift-swap-form-v1:7be41a2-9c33-4d21-8f02-aa12bc77de01",
     status: "Succeeded",
-    timestamp: "Jun 06, 09:41 AM",
-    deployed: true,
+    timestamp: "Jun 07, 08:12 AM",
+    sandboxDeployed: false,
+    testsPassed: false,
+    governanceApproved: false,
+    submitted: false,
+  },
+  {
+    id: "pg-pto-balance-v1",
+    name: "pto-balance-widget-v1",
+    version: "26.06.06.02",
+    bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/pto-balance-widget-v1:1cd7e93-44ab-4901-8f02-bb23cd88ef12",
+    status: "Succeeded",
+    timestamp: "Jun 06, 04:55 PM",
+    sandboxDeployed: true,
+    testsPassed: false,
+    governanceApproved: false,
+    submitted: false,
   },
   {
     id: "pg-approvals-v1",
@@ -74,7 +121,22 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
     bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/manager-approvals-v1:c0d4a7b-1ee2-4f55-8a90-7d31cc02ab55",
     status: "Succeeded",
     timestamp: "Jun 05, 02:18 PM",
-    deployed: true,
+    sandboxDeployed: true,
+    testsPassed: true,
+    governanceApproved: false,
+    submitted: false,
+  },
+  {
+    id: "pg-pto-request-v2",
+    name: "pto-request-form-v2",
+    version: "26.06.05.02",
+    bundle: "us-docker.pkg.dev/ukg-eng/strat/es-pages/pto-request-form-v2:6a1f8e2-3bd9-4a02-91ce-22fb19ab77c1",
+    status: "Succeeded",
+    timestamp: "Jun 06, 09:41 AM",
+    sandboxDeployed: true,
+    testsPassed: true,
+    governanceApproved: true,
+    submitted: false,
   },
 ];
 
@@ -115,6 +177,14 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
 
   const closeBuilder = () => setBuilderOpen(false);
 
+  const patchDeployment = (id: string, patch: Partial<PageDeployment>) =>
+    setPageDeployments((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+
+  const markSandboxDeployed = (id: string) => patchDeployment(id, { sandboxDeployed: true });
+  const markTestsPassed = (id: string) => patchDeployment(id, { testsPassed: true });
+  const markGovernanceApproved = (id: string) => patchDeployment(id, { governanceApproved: true });
+  const markSubmitted = (id: string) => patchDeployment(id, { submitted: true });
+
   const addPageDeployment = (name: string) => {
     const slug = name
       .toLowerCase()
@@ -136,7 +206,13 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
       bundle: `us-docker.pkg.dev/ukg-eng/strat/es-pages/${slug}-v1:${hash}-auto-generated-from-builder`,
       status: "Succeeded",
       timestamp,
-      deployed: true,
+      // A freshly added page enters the pipeline at the very start — it must be
+      // validated & deployed to sandbox, tested, approved, and submitted before
+      // it is considered deployed.
+      sandboxDeployed: false,
+      testsPassed: false,
+      governanceApproved: false,
+      submitted: false,
     };
     setPageDeployments((prev) => [record, ...prev]);
   };
@@ -151,6 +227,10 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
         setCurrentStage,
         pageDeployments,
         addPageDeployment,
+        markSandboxDeployed,
+        markTestsPassed,
+        markGovernanceApproved,
+        markSubmitted,
         selectedAssetIds,
         toggleAsset,
         clearSelectedAssets,
