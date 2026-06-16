@@ -34,7 +34,8 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- **Conventions first:** Always follow the existing conventions of the codebase by default — match its structure, patterns, naming, and dependencies.
+- **Discuss anything new before introducing it:** Do not add a new library, pattern, abstraction, dependency, or structural change without first discussing it with the user and getting their alignment. This is a standing rule that applies to all future work.
 
 ## Gotchas
 
