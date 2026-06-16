@@ -432,3 +432,61 @@ The UI should be 90% view with minimal actions (submit, approve/deny, that's it)
     },
   },
 };
+
+/* ------------------------------------------------------------------ */
+/* Slash commands — quick prompt templates for the build chat input    */
+/* ------------------------------------------------------------------ */
+
+export type PromptCommand = {
+  command: string;
+  label: string;
+  description: string;
+  template: string;
+};
+
+export const PROMPT_COMMANDS: PromptCommand[] = [
+  {
+    command: "/employee-view",
+    label: "Employee view",
+    description: "Describe the employee role view",
+    template: `EMPLOYEE VIEW:
+- Shows personal PTO balance from getPTOBalance function
+- Form to submit request: date range, type (filtered by location rules), comments
+- Request type dropdown changes based on locationCode field from employee identity
+- Shows history of their past requests
+- Can only submit if remaining balance > requested days (validate with rule)
+- On submit, triggers workflow to notify manager`,
+  },
+  {
+    command: "/manager-view",
+    label: "Manager view",
+    description: "Describe the manager role view",
+    template: `MANAGER VIEW:
+- Shows team's pending PTO requests from getManagerTeam function
+- Can filter by status or team member
+- Can approve/deny each request with comments
+- Approval workflow triggers completion`,
+  },
+  {
+    command: "/admin-view",
+    label: "Admin / HR view",
+    description: "Describe the admin/HR role view",
+    template: `ADMIN/HR VIEW:
+- Shows all company PTO requests
+- Filterable by location, status, approval state
+- Compliance reporting section (summary by location and accrual period)
+- View-only, no actions`,
+  },
+  {
+    command: "/full-app",
+    label: "Full app brief",
+    description: "Insert the complete multi-audience brief",
+    template: MOCK_DATA.prompt,
+  },
+  {
+    command: "/validation-rule",
+    label: "Add a validation rule",
+    description: "Constrain submit with a rule",
+    template: `Add a validation rule: only allow submit when the request passes validatePTORequest (remaining balance covers the requested days and the dates obey location policy). Show an inline error when it fails.`,
+  },
+];

@@ -1,6 +1,14 @@
 import { useRef, useEffect, useState, useMemo } from "react";
 import { useBuilder } from "../BuilderContext";
-import { MOCK_DATA, FONT_OPTIONS, LabelConfig } from "@/data/mockData";
+import {
+  MOCK_DATA,
+  FONT_OPTIONS,
+  LabelConfig,
+  REGISTRY_ASSETS,
+  PROMPT_COMMANDS,
+  RegistryAsset,
+  PromptCommand,
+} from "@/data/mockData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,32 +80,245 @@ function ConversationPanel() {
       </div>
 
       <div className="border-t border-slate-100 p-3 shrink-0">
-        <div className="relative">
-          <Textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            placeholder="Ask for a change — e.g. 'make the submit button turquoise'…"
-            className="min-h-[64px] max-h-40 resize-none pr-12 text-sm focus-visible:ring-[#3AD7C5]"
-          />
-          <Button
-            size="icon"
-            onClick={submit}
-            disabled={!draft.trim()}
-            className="absolute bottom-2 right-2 h-8 w-8 bg-[#005151] hover:bg-[#003d3d] disabled:opacity-40"
-          >
-            <Send className="w-4 h-4" />
-          </Button>
-        </div>
+        <ChatComposer value={draft} onChange={setDraft} onSubmit={submit} />
         <p className="text-[11px] text-slate-400 mt-1.5 px-1">
-          Prototype assistant · responses are simulated
+          Type <span className="font-semibold text-slate-500">/</span> for commands ·{" "}
+          <span className="font-semibold text-slate-500">@</span> to reference an artifact ·
+          responses are simulated
         </p>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Chat composer with / commands and @ mentions                       */
+/* ------------------------------------------------------------------ */
+
+type Trigger = { type: "@" | "/"; query: string; start: number };
+
+function detectTrigger(text: string, caret: number): Trigger | null {
+  const before = text.slice(0, caret);
+  const match = before.match(/(?:^|\s)([@/])([^\s@/]*)$/);
+  if (!match) return null;
+  const type = match[1] as "@" | "/";
+  const query = match[2];
+  return { type, query, start: caret - query.length - 1 };
+}
+
+const TYPE_ACCENT: Record<string, string> = {
+  Rule: "bg-amber-50 text-amber-700 border-amber-200",
+  "Data Model": "bg-sky-50 text-sky-700 border-sky-200",
+  API: "bg-violet-50 text-violet-700 border-violet-200",
+  Trigger: "bg-rose-50 text-rose-700 border-rose-200",
+  Action: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Workflow: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "AI Agent": "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",
+  "MCP Server": "bg-slate-100 text-slate-600 border-slate-200",
+};
+
+function ChatComposer({
+  value,
+  onChange,
+  onSubmit,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onSubmit: () => void;
+}) {
+  const taRef = useRef<HTMLTextAreaElement>(null);
+  const pendingCaret = useRef<number | null>(null);
+  const [trigger, setTrigger] = useState<Trigger | null>(null);
+  const [active, setActive] = useState(0);
+
+  // Restore caret after a programmatic insert (controlled value change).
+  useEffect(() => {
+    if (pendingCaret.current != null && taRef.current) {
+      const pos = pendingCaret.current;
+      pendingCaret.current = null;
+      taRef.current.focus();
+      taRef.current.setSelectionRange(pos, pos);
+    }
+  }, [value]);
+
+  const mentions = useMemo<RegistryAsset[]>(() => {
+    if (!trigger || trigger.type !== "@") return [];
+    const q = trigger.query.toLowerCase();
+    return REGISTRY_ASSETS.filter(
+      (a) =>
+        !q ||
+        a.name.toLowerCase().includes(q) ||
+        a.type.toLowerCase().includes(q) ||
+        a.domain.toLowerCase().includes(q) ||
+        a.tags.some((t) => t.toLowerCase().includes(q))
+    ).slice(0, 8);
+  }, [trigger]);
+
+  const commands = useMemo<PromptCommand[]>(() => {
+    if (!trigger || trigger.type !== "/") return [];
+    const q = trigger.query.toLowerCase();
+    return PROMPT_COMMANDS.filter(
+      (c) =>
+        !q ||
+        c.command.toLowerCase().includes(q) ||
+        c.label.toLowerCase().includes(q)
+    );
+  }, [trigger]);
+
+  const items: (RegistryAsset | PromptCommand)[] =
+    trigger?.type === "@" ? mentions : trigger?.type === "/" ? commands : [];
+  const open = trigger != null && items.length > 0;
+
+  const refresh = () => {
+    const ta = taRef.current;
+    if (!ta) return;
+    const next = detectTrigger(ta.value, ta.selectionStart ?? 0);
+    setTrigger(next);
+    setActive(0);
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    onChange(e.target.value);
+    const next = detectTrigger(e.target.value, e.target.selectionStart ?? 0);
+    setTrigger(next);
+    setActive(0);
+  };
+
+  const select = (item: RegistryAsset | PromptCommand) => {
+    const ta = taRef.current;
+    if (!ta || !trigger) return;
+    const caret = ta.selectionStart ?? value.length;
+    const before = value.slice(0, trigger.start);
+    const after = value.slice(caret);
+    const insert =
+      trigger.type === "@"
+        ? `@${(item as RegistryAsset).name} `
+        : `${(item as PromptCommand).template}\n`;
+    const newValue = before + insert + after;
+    pendingCaret.current = (before + insert).length;
+    onChange(newValue);
+    setTrigger(null);
+    setActive(0);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (open) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActive((i) => (i + 1) % items.length);
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActive((i) => (i - 1 + items.length) % items.length);
+        return;
+      }
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
+        select(items[active]);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setTrigger(null);
+        return;
+      }
+    }
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      onSubmit();
+    }
+  };
+
+  return (
+    <div className="relative">
+      {open && (
+        <div className="absolute bottom-full mb-2 left-0 right-0 z-20 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+          <div className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400 border-b border-slate-100 bg-slate-50/70">
+            {trigger?.type === "@" ? "Reference an artifact" : "Insert a prompt template"}
+          </div>
+          <ul className="py-1">
+            {items.map((item, idx) => {
+              const isMention = trigger?.type === "@";
+              const a = item as RegistryAsset;
+              const c = item as PromptCommand;
+              return (
+                <li key={isMention ? a.id : c.command}>
+                  <button
+                    type="button"
+                    onMouseEnter={() => setActive(idx)}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      select(item);
+                    }}
+                    className={cn(
+                      "w-full text-left px-3 py-2 flex items-start gap-2.5 transition-colors",
+                      idx === active ? "bg-[#3AD7C5]/15" : "hover:bg-slate-50"
+                    )}
+                  >
+                    {isMention ? (
+                      <>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-medium text-slate-800 truncate">
+                            {a.name}
+                          </span>
+                          <span className="block text-xs text-slate-400 truncate">
+                            {a.domain}
+                          </span>
+                        </span>
+                        <span
+                          className={cn(
+                            "shrink-0 mt-0.5 rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                            TYPE_ACCENT[a.type] ?? "bg-slate-100 text-slate-600 border-slate-200"
+                          )}
+                        >
+                          {a.type}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-slate-800">
+                            {c.label}
+                          </span>
+                          <span className="font-mono text-[11px] text-slate-400">
+                            {c.command}
+                          </span>
+                        </span>
+                        <span className="block text-xs text-slate-400 truncate">
+                          {c.description}
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      <Textarea
+        ref={taRef}
+        value={value}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        onClick={refresh}
+        onBlur={() => setTrigger(null)}
+        onKeyUp={(e) => {
+          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) refresh();
+        }}
+        placeholder="Ask for a change — try / for a template or @ to reference an artifact…"
+        className="min-h-[64px] max-h-40 resize-none pr-12 text-sm focus-visible:ring-[#3AD7C5]"
+      />
+      <Button
+        size="icon"
+        onClick={onSubmit}
+        disabled={!value.trim()}
+        className="absolute bottom-2 right-2 h-8 w-8 bg-[#005151] hover:bg-[#003d3d] disabled:opacity-40"
+      >
+        <Send className="w-4 h-4" />
+      </Button>
     </div>
   );
 }
