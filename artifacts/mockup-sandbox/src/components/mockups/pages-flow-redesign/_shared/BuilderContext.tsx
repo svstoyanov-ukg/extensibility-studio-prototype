@@ -112,6 +112,16 @@ export function pipelineProgress(p: PageDeployment) {
   };
 }
 
+// Results of exercising the page in the interactive Test stage. Persisted here
+// (not just in StageTest's local state) so the Review & publish stage can give
+// honest, evidence-based messaging instead of a hard-coded "all passed".
+export type TestRunState = {
+  passedIds: string[]; // scenarios whose outcome matched what they should do
+  failedIds: string[]; // scenarios that behaved unexpectedly
+  total: number; // how many scenarios the Test stage offers
+  lastRunAt: string | null;
+};
+
 export type BuilderState = {
   builderOpen: boolean;
   openBuilder: () => void;
@@ -188,8 +198,15 @@ export type BuilderState = {
   spacing: string;
   setSpacing: (s: string) => void;
 
+  // Stage 3 - Interactive testing
+  testRun: TestRunState;
+  recordTestRun: (scenarioId: string, expectationMet: boolean, total: number) => void;
+  resetTestRun: () => void;
+
   reset: () => void;
 };
+
+const EMPTY_TEST_RUN: TestRunState = { passedIds: [], failedIds: [], total: 0, lastRunAt: null };
 
 const BuilderContext = createContext<BuilderState | null>(null);
 
@@ -285,6 +302,7 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pageDeployments, setPageDeployments] = useState<PageDeployment[]>(SEED_PAGE_DEPLOYMENTS);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [testRun, setTestRun] = useState<TestRunState>(EMPTY_TEST_RUN);
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(DEFAULT_SELECTED_ASSET_IDS);
   const [connectedAssetIds, setConnectedAssetIds] = useState<string[]>(() =>
     REGISTRY_ASSETS.filter(
@@ -349,7 +367,29 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
 
   const conflicts = detectConflicts(selectedAssetIds);
 
+  const resetTestRun = () => setTestRun(EMPTY_TEST_RUN);
+
+  const recordTestRun = (scenarioId: string, expectationMet: boolean, total: number) =>
+    setTestRun((prev) => {
+      const passed = new Set(prev.passedIds);
+      const failed = new Set(prev.failedIds);
+      if (expectationMet) {
+        passed.add(scenarioId);
+        failed.delete(scenarioId);
+      } else {
+        failed.add(scenarioId);
+        passed.delete(scenarioId);
+      }
+      return {
+        passedIds: [...passed],
+        failedIds: [...failed],
+        total,
+        lastRunAt: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
+      };
+    });
+
   const reset = () => {
+    resetTestRun();
     setCurrentStageRaw(1);
     setBuildMode("describe");
     setLibraryOpen(false);
@@ -535,6 +575,9 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
         updateLabel,
         spacing,
         setSpacing,
+        testRun,
+        recordTestRun,
+        resetTestRun,
         reset,
       }}
     >

@@ -42,6 +42,7 @@ import {
 export const STEPS = [
   { label: "Set up", hint: "Pick what your page needs" },
   { label: "Design", hint: "Shape how it looks" },
+  { label: "Test", hint: "Try it with safe sample data" },
   { label: "Review & publish", hint: "Check, then ship" },
 ];
 
@@ -385,11 +386,14 @@ function FooterActionBar() {
     disabledReason = "Add at least one building block to continue.";
     onNext = () => setCurrentStage(2);
   } else if (currentStage === 2) {
-    nextLabel = "Next: review & publish";
+    nextLabel = "Next: test your page";
     onNext = () => setCurrentStage(3);
+  } else if (currentStage === 3) {
+    nextLabel = "Next: review & publish";
+    onNext = () => setCurrentStage(4);
   } else {
     nextLabel = "Publish page";
-    onNext = () => setCurrentStage(3);
+    onNext = () => setCurrentStage(4);
   }
 
   return (
@@ -423,7 +427,7 @@ function FooterActionBar() {
             className="bg-[#005151] hover:bg-[#003d3d] disabled:opacity-60"
           >
             {nextLabel}
-            {currentStage < 3 ? (
+            {currentStage < 4 ? (
               <ChevronRight className="w-4 h-4 ml-1.5" />
             ) : (
               <Check className="w-4 h-4 ml-1.5" />
@@ -473,7 +477,12 @@ export function BuilderWorkspace() {
           </div>
         ) : (
           <main className="flex-1 overflow-y-auto p-6 md:p-8 relative">
-            <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div
+              className={cn(
+                "mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500",
+                currentStage === 3 ? "max-w-7xl" : "max-w-5xl"
+              )}
+            >
               <StageRenderer />
             </div>
           </main>
