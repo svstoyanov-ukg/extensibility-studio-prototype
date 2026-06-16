@@ -1,9 +1,16 @@
 import { BuilderProvider, useBuilder } from "./_shared/BuilderContext";
 import { NavigationProvider } from "./_shared/NavigationContext";
+import { PagesProvider, usePages } from "./_shared/PagesContext";
 import { Header, BuilderWorkspace } from "./_shared/BuilderShell";
 import { PagesScreen } from "./_shared/PagesScreen";
+import { PageDetailView } from "./_shared/PageDetailView";
 import { AssetDetailDrawer } from "./_shared/AssetDetailDrawer";
 import { Toaster } from "@/components/ui/toaster";
+
+function PagesArea() {
+  const { selectedPageId } = usePages();
+  return selectedPageId ? <PageDetailView /> : <PagesScreen />;
+}
 
 function FlowInner() {
   const { builderOpen } = useBuilder();
@@ -17,7 +24,7 @@ function FlowInner() {
         ) : (
           <main className="flex-1 overflow-y-auto p-6 md:p-8">
             <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <PagesScreen />
+              <PagesArea />
             </div>
           </main>
         )}
@@ -32,7 +39,9 @@ export function PagesFlowRedesign() {
   return (
     <NavigationProvider>
       <BuilderProvider>
-        <FlowInner />
+        <PagesProvider>
+          <FlowInner />
+        </PagesProvider>
       </BuilderProvider>
     </NavigationProvider>
   );

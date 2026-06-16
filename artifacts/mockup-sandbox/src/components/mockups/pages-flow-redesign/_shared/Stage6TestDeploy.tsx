@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useBuilder } from "./BuilderContext";
 import { useNavigation } from "./NavigationContext";
 import { MOCK_DATA } from "./mockData";
+import { PublishExplainer } from "./PublishExplainer";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +15,6 @@ import {
   FileText,
   Globe,
   GitBranch,
-  Copy,
   ArrowRight,
   Files,
 } from "lucide-react";
@@ -34,9 +34,6 @@ const GENERATED_FILES: GeneratedFile[] = [
   { name: "manifest.json", type: "Manifest", size: "0.5 KB", icon: FileJson },
   { name: "assets/icon.svg", type: "Asset", size: "1.2 KB", icon: FileCode2 },
 ];
-
-const GIT_REPO_URL = "https://git.ukg.dev/ext-studio/global-pto-request.git";
-const GIT_BRANCH = "feature/global-pto-request";
 
 export function Stage6TestDeploy() {
   const data = MOCK_DATA.test;
@@ -71,15 +68,6 @@ export function Stage6TestDeploy() {
     toast({
       title: `${label} started`,
       description: `Generating ${label.toLowerCase()} for ${pageName}…`,
-      variant: "default",
-    });
-  };
-
-  const handleCopyGit = () => {
-    navigator.clipboard?.writeText(GIT_REPO_URL).catch(() => {});
-    toast({
-      title: "Repository URL copied",
-      description: GIT_REPO_URL,
       variant: "default",
     });
   };
@@ -139,37 +127,7 @@ export function Stage6TestDeploy() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-sm">
-            <CardHeader className="pb-3 border-b border-slate-100">
-              <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <GitBranch className="w-5 h-5 text-slate-500" /> Git Repository
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-3">
-              <div>
-                <div className="text-xs font-semibold text-slate-500 uppercase mb-1.5">Repository URL</div>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded px-3 py-2 font-mono truncate">
-                    {GIT_REPO_URL}
-                  </code>
-                  <Button variant="outline" size="icon" onClick={handleCopyGit} className="shrink-0" aria-label="Copy repository URL">
-                    <Copy className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-slate-500">
-                <GitBranch className="w-4 h-4 text-slate-400" />
-                <span>Branch</span>
-                <code className="text-slate-700 bg-slate-100 px-2 py-0.5 rounded font-mono text-xs">{GIT_BRANCH}</code>
-              </div>
-              <div>
-                <div className="text-xs font-semibold text-slate-500 uppercase mb-1.5">Clone</div>
-                <pre className="text-xs p-3 bg-[#0d1117] text-slate-300 rounded font-mono overflow-x-auto">
-                  git clone {GIT_REPO_URL}
-                </pre>
-              </div>
-            </CardContent>
-          </Card>
+          <PublishExplainer />
         </div>
 
         <div className="col-span-1 space-y-6">
@@ -210,18 +168,18 @@ export function Stage6TestDeploy() {
           <Card className="shadow-sm">
             <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-[#005151]" /> Deployment Meta
+                <CheckCircle2 className="w-4 h-4 text-[#005151]" /> Publish details
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
               <div>
-                <div className="text-xs font-semibold text-slate-500 uppercase mb-1">Version</div>
+                <div className="text-xs font-semibold text-slate-500 uppercase mb-1">New version</div>
                 <code className="text-sm text-slate-800 bg-slate-100 px-2 py-1 rounded">{data.testingResults.deploymentVersion}</code>
               </div>
               <div>
-                <div className="text-xs font-semibold text-slate-500 uppercase mb-1">Suggested Commit</div>
-                <div className="text-sm p-3 bg-slate-50 border border-slate-200 rounded font-mono text-slate-600">
-                  feat(pto): auto-generated global PTO request app from builder
+                <div className="text-xs font-semibold text-slate-500 uppercase mb-1">What we'll record</div>
+                <div className="text-sm p-3 bg-slate-50 border border-slate-200 rounded text-slate-600">
+                  Created the Global PTO Request page from the builder.
                 </div>
               </div>
             </CardContent>

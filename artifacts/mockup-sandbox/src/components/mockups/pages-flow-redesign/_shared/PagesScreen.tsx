@@ -1,44 +1,28 @@
 import { useState } from "react";
 import { useBuilder } from "./BuilderContext";
+import { usePages } from "./PagesContext";
+import { PageStatus } from "./pagesData";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { Search, Plus, FileText, MoreHorizontal, Globe, Lock, Clock } from "lucide-react";
+import { Search, Plus, FileText, ChevronRight, Globe, Lock, Clock } from "lucide-react";
 
-type PageRow = {
-  id: string;
-  name: string;
-  route: string;
-  status: "Published" | "Draft" | "In Review";
-  visibility: "Public" | "Internal";
-  updated: string;
-  author: string;
-};
-
-const PAGES: PageRow[] = [
-  { id: "p1", name: "PTO Request Form", route: "/pto/request", status: "Published", visibility: "Internal", updated: "2h ago", author: "A. Nguyen" },
-  { id: "p2", name: "Manager Approvals", route: "/pto/approvals", status: "Published", visibility: "Internal", updated: "Yesterday", author: "A. Nguyen" },
-  { id: "p3", name: "Team Balance Dashboard", route: "/pto/balances", status: "In Review", visibility: "Internal", updated: "3 days ago", author: "M. Patel" },
-  { id: "p4", name: "Compliance Summary", route: "/pto/compliance", status: "Draft", visibility: "Internal", updated: "5 days ago", author: "M. Patel" },
-  { id: "p5", name: "Employee Onboarding", route: "/onboarding", status: "Published", visibility: "Public", updated: "1 week ago", author: "J. Carter" },
-  { id: "p6", name: "Policy Knowledge Base", route: "/policies", status: "Draft", visibility: "Public", updated: "2 weeks ago", author: "J. Carter" },
-];
-
-const STATUS_STYLES: Record<PageRow["status"], string> = {
+const STATUS_STYLES: Record<PageStatus, string> = {
   Published: "bg-emerald-50 text-emerald-700 border-emerald-200",
   Draft: "bg-slate-50 text-slate-500 border-slate-200",
-  "In Review": "bg-amber-50 text-amber-700 border-amber-200",
+  "In review": "bg-amber-50 text-amber-700 border-amber-200",
 };
 
-const FILTERS = ["All", "Published", "Draft", "In Review"] as const;
+const FILTERS = ["All", "Published", "Draft", "In review"] as const;
 
 export function PagesScreen() {
   const { openBuilder } = useBuilder();
+  const { pages, openPage } = usePages();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [search, setSearch] = useState("");
 
-  const filtered = PAGES.filter((p) => {
+  const filtered = pages.filter((p) => {
     if (filter !== "All" && p.status !== filter) return false;
     const q = search.trim().toLowerCase();
     if (q && !`${p.name} ${p.route}`.toLowerCase().includes(q)) return false;
@@ -58,10 +42,10 @@ export function PagesScreen() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Total Pages" value={PAGES.length} icon={FileText} />
-        <StatCard label="Published" value={PAGES.filter((p) => p.status === "Published").length} icon={Globe} />
-        <StatCard label="Drafts" value={PAGES.filter((p) => p.status === "Draft").length} icon={Clock} />
-        <StatCard label="In Review" value={PAGES.filter((p) => p.status === "In Review").length} icon={Lock} />
+        <StatCard label="Total Pages" value={pages.length} icon={FileText} />
+        <StatCard label="Published" value={pages.filter((p) => p.status === "Published").length} icon={Globe} />
+        <StatCard label="Drafts" value={pages.filter((p) => p.status === "Draft").length} icon={Clock} />
+        <StatCard label="In review" value={pages.filter((p) => p.status === "In review").length} icon={Lock} />
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -98,15 +82,16 @@ export function PagesScreen() {
           <div className="col-span-2">Status</div>
           <div className="col-span-2">Visibility</div>
           <div className="col-span-2">Updated</div>
-          <div className="col-span-1 text-right">Actions</div>
+          <div className="col-span-1 text-right">Open</div>
         </div>
         {filtered.length === 0 ? (
           <div className="px-4 py-12 text-center text-sm text-slate-400">No pages match your filters.</div>
         ) : (
           filtered.map((page) => (
-            <div
+            <button
               key={page.id}
-              className="grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-b-0 items-center hover:bg-slate-50 transition-colors"
+              onClick={() => openPage(page.id)}
+              className="w-full text-left grid grid-cols-12 gap-4 px-4 py-3 border-b border-slate-100 last:border-b-0 items-center hover:bg-slate-50 transition-colors group"
             >
               <div className="col-span-5 flex items-center gap-3">
                 <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center shrink-0">
@@ -132,11 +117,9 @@ export function PagesScreen() {
               </div>
               <div className="col-span-2 text-sm text-slate-500">{page.updated}</div>
               <div className="col-span-1 flex justify-end">
-                <button className="p-1.5 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Page actions">
-                  <MoreHorizontal className="w-4 h-4" />
-                </button>
+                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-500 transition-colors" />
               </div>
-            </div>
+            </button>
           ))
         )}
       </div>
