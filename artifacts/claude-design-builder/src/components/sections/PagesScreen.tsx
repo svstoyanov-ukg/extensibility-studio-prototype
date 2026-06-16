@@ -52,7 +52,7 @@ export function PagesScreen() {
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Pages</h2>
           <p className="text-slate-500 mt-1">Build and manage the screens that make up your extension.</p>
         </div>
-        <Button onClick={openBuilder} className="bg-[#005151] hover:bg-[#003d3d] text-white">
+        <Button onClick={openBuilder}>
           <Plus className="w-4 h-4 mr-2" /> New Page
         </Button>
       </div>

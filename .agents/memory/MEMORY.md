@@ -2,3 +2,4 @@
 - [Mockup subtree extraction](mockup-subtree-extraction.md) — extract a multi-screen flow by cp-ing real source into a group `_shared/` subfolder + sed import rewires, not hand-rebuilding.
 - [Interactive prototype honest state](interactive-prototype-honest-state.md) — in clickable mockups, "tested/passed/approved" affirmations must derive from live shared state, never hard-coded constants.
 - [Engraph context layer](engraph-context-layer.md) — `engraph` is a bare command (global in workspace prefix); `recall`=commit-history reasoning, `lookup`=conventions (empty until context-add/extract run).
+- [Ignite DLS retheme](ignite-dls-retheme.md) — claude-design-builder is UKG-Ignite-themed; resolve Figma *bound vars* not frame fills; brand=primary, emerald/amber=status, mockData hex=content, dark primary=mint so use text-primary-foreground.

@@ -243,7 +243,7 @@ export function StageRegistry({ showContinue = true }: { showContinue?: boolean 
       {showContinue && (
         <div className="sticky bottom-0 flex items-center justify-between p-4 bg-white border border-slate-200 rounded-lg shadow-lg">
           <div className="flex items-center gap-3">
-            <Badge className="bg-[#005151]/10 text-[#005151] hover:bg-[#005151]/10 border-[#005151]/20 shadow-none text-base px-3 py-1">
+            <Badge className="bg-primary/10 text-primary hover:bg-primary/10 border-primary/20 shadow-none text-base px-3 py-1">
               {selectedAssetIds.length} Selected
             </Badge>
             <span className="text-sm text-slate-600">
@@ -255,7 +255,7 @@ export function StageRegistry({ showContinue = true }: { showContinue?: boolean 
           <Button
             onClick={() => setCurrentStage(2)}
             disabled={selectedAssetIds.length === 0}
-            className="bg-[#005151] hover:bg-[#003d3d]"
+            className="bg-primary hover:bg-primary/90"
           >
             Continue to Build <ArrowRight className="w-4 h-4 ml-2" />
           </Button>

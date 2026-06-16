@@ -96,7 +96,7 @@ export function Stage6TestDeploy() {
             <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 px-4 py-2 text-sm shadow-none">
               <CheckCircle2 className="w-4 h-4 mr-2" /> Added to Pipeline
             </Badge>
-            <Button onClick={goToPipeline} variant="outline" className="border-[#005151]/30 text-[#005151] hover:bg-[#005151]/5">
+            <Button onClick={goToPipeline} variant="outline" className="border-primary/30 text-primary hover:bg-primary/5">
               View in Build &amp; Deploy <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </div>
@@ -123,8 +123,8 @@ export function Stage6TestDeploy() {
                   return (
                     <li key={file.name} className="flex items-center justify-between px-4 py-3 hover:bg-slate-50/70 transition-colors">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-9 h-9 rounded-md bg-[#005151]/5 border border-[#005151]/10 flex items-center justify-center shrink-0">
-                          <FileIcon className="w-[18px] h-[18px] text-[#005151]" />
+                        <div className="w-9 h-9 rounded-md bg-primary/5 border border-primary/10 flex items-center justify-center shrink-0">
+                          <FileIcon className="w-[18px] h-[18px] text-primary" />
                         </div>
                         <div className="min-w-0">
                           <div className="text-sm font-medium text-slate-800 truncate font-mono">{file.name}</div>
@@ -182,7 +182,7 @@ export function Stage6TestDeploy() {
                 <Button
                   onClick={handleAddToPipeline}
                   disabled={isAdding}
-                  className="w-full bg-[#005151] hover:bg-[#003d3d] text-white justify-start"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground justify-start"
                 >
                   {isAdding ? (
                     <span className="flex items-center">Adding…</span>
@@ -191,7 +191,7 @@ export function Stage6TestDeploy() {
                   )}
                 </Button>
               ) : (
-                <Button onClick={goToPipeline} className="w-full bg-[#005151] hover:bg-[#003d3d] text-white justify-start">
+                <Button onClick={goToPipeline} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground justify-start">
                   <ArrowRight className="w-4 h-4 mr-2" /> Open in Build &amp; Deploy
                 </Button>
               )}
@@ -210,7 +210,7 @@ export function Stage6TestDeploy() {
           <Card className="shadow-sm">
             <CardHeader className="pb-3 border-b border-slate-100 bg-slate-50">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-[#005151]" /> Deployment Meta
+                <GitBranch className="w-4 h-4 text-primary" /> Deployment Meta
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">

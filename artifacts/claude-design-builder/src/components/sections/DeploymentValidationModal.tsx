@@ -267,7 +267,7 @@ export function DeploymentValidationModal({
           <Button
             onClick={goToTestCenter}
             disabled={phase !== "ready" || !allPassed}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground disabled:opacity-50"
           >
             <FlaskConical className="w-4 h-4 mr-2" />
             Go to Sandbox Test Center
@@ -293,8 +293,8 @@ function ProgressIndicator({ phase }: { phase: Phase }) {
               <div
                 className={cn(
                   "w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors",
-                  done && "bg-emerald-600 border-emerald-600 text-white",
-                  active && "bg-emerald-50 border-emerald-600 text-emerald-700",
+                  done && "bg-primary border-primary text-primary-foreground",
+                  active && "bg-accent border-primary text-primary",
                   !done && !active && "bg-white border-slate-200 text-slate-400"
                 )}
               >
@@ -309,7 +309,7 @@ function ProgressIndicator({ phase }: { phase: Phase }) {
               <span
                 className={cn(
                   "text-xs font-medium text-center whitespace-nowrap",
-                  active ? "text-emerald-700" : done ? "text-slate-700" : "text-slate-400"
+                  active ? "text-primary" : done ? "text-slate-700" : "text-slate-400"
                 )}
               >
                 {step.label}
@@ -319,7 +319,7 @@ function ProgressIndicator({ phase }: { phase: Phase }) {
               <div
                 className={cn(
                   "h-0.5 flex-1 mx-2 mb-6 rounded-full transition-colors",
-                  idx < current ? "bg-emerald-600" : "bg-slate-200"
+                  idx < current ? "bg-primary" : "bg-slate-200"
                 )}
               />
             )}

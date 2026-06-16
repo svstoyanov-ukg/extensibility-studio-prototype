@@ -58,14 +58,14 @@ export function RuleManagerScreen() {
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">Rule Manager</h2>
           <p className="text-slate-500 mt-1">Govern validations, compliance, and automation across your extension.</p>
         </div>
-        <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">
+        <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
           <Plus className="w-4 h-4 mr-2" /> New Rule
         </Button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <StatCard label="Total Rules" value={rules.length} icon={Filter} />
-        <StatCard label="Active" value={activeCount} icon={ShieldCheck} accent="text-emerald-600" />
+        <StatCard label="Active" value={activeCount} icon={ShieldCheck} accent="text-primary" />
         <StatCard label="Compliance" value={rules.filter((r) => r.category === "Compliance").length} icon={AlertTriangle} accent="text-amber-600" />
         <StatCard label="Automation" value={rules.filter((r) => r.category === "Automation").length} icon={Zap} accent="text-violet-600" />
       </div>

@@ -39,7 +39,7 @@ export function Sidebar() {
   return (
     <aside className="hidden md:flex w-64 shrink-0 flex-col bg-white border-r border-slate-200 h-screen sticky top-0">
       {/* Brand header */}
-      <div className="bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 px-5 py-4 flex items-center justify-between shrink-0">
+      <div className="bg-primary px-5 py-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <span className="text-2xl font-extrabold tracking-tight text-lime-300 leading-none">UKG</span>
           <span className="h-7 w-px bg-white/30" />
@@ -133,7 +133,7 @@ function NavRow({
       onClick={() => onSelect(section)}
       className={cn(
         "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors text-left",
-        active ? "bg-emerald-700 text-white font-medium shadow-sm" : "text-slate-600 hover:bg-slate-100"
+        active ? "bg-primary text-primary-foreground font-medium shadow-sm" : "text-slate-600 hover:bg-slate-100"
       )}
     >
       <Icon className={cn("w-[18px] h-[18px] shrink-0", active ? "text-white" : "text-slate-500")} />
@@ -194,18 +194,18 @@ function SubRow({
       onClick={() => onSelect(section)}
       className={cn(
         "w-full flex items-center gap-2.5 px-2 py-1.5 rounded-lg text-sm transition-colors text-left",
-        active ? "bg-emerald-50 text-emerald-800 font-medium" : "text-slate-600 hover:bg-slate-100"
+        active ? "bg-accent text-accent-foreground font-medium" : "text-slate-600 hover:bg-slate-100"
       )}
     >
       <span
         className={cn(
           "w-5 h-5 rounded-full text-[10px] font-medium flex items-center justify-center shrink-0",
-          active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500"
+          active ? "bg-primary text-primary-foreground" : "bg-slate-100 text-slate-500"
         )}
       >
         {num}
       </span>
-      <Icon className={cn("w-4 h-4 shrink-0", active ? "text-emerald-600" : "text-slate-400")} />
+      <Icon className={cn("w-4 h-4 shrink-0", active ? "text-primary" : "text-slate-400")} />
       <span className="truncate">{label}</span>
     </button>
   );

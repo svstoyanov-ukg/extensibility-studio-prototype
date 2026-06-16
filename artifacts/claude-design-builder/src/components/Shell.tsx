@@ -29,7 +29,7 @@ function Header({ builderOpen }: { builderOpen: boolean }) {
   const { setActiveSection } = useNavigation();
 
   return (
-    <header className="h-16 bg-gradient-to-r from-[#003d3d] to-[#005151] text-white flex items-center justify-between px-6 shrink-0 border-b border-[#003d3d] z-10 sticky top-0">
+    <header className="h-16 bg-primary text-primary-foreground flex items-center justify-between px-6 shrink-0 border-b border-primary z-10 sticky top-0">
       <div className="flex items-center gap-4">
         <div className="w-8 h-8 bg-[#E5FF1E] rounded flex items-center justify-center text-[#0F2E2E] font-bold shadow-sm">
           CB
@@ -103,7 +103,7 @@ function BuilderWorkspace() {
         <div className="max-w-3xl mx-auto flex items-center justify-between relative">
           <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.5 bg-slate-100 -z-10" />
           <div
-            className="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 bg-[#005151] -z-10 transition-all duration-500"
+            className="absolute left-0 top-1/2 -translate-y-1/2 h-0.5 bg-primary -z-10 transition-all duration-500"
             style={{ width: `${((currentStage - 1) / (STAGES.length - 1)) * 100}%` }}
           />
 
@@ -120,8 +120,8 @@ function BuilderWorkspace() {
               >
                 <div className={cn(
                   "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium transition-all shadow-sm ring-4 ring-white",
-                  isCompleted ? "bg-[#005151] text-white" :
-                  isActive ? "bg-white border-2 border-[#005151] text-[#005151]" :
+                  isCompleted ? "bg-primary text-primary-foreground" :
+                  isActive ? "bg-white border-2 border-primary text-primary" :
                   "bg-slate-100 border border-slate-200 text-slate-400 group-hover:border-slate-300"
                 )}>
                   {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : stepNum}

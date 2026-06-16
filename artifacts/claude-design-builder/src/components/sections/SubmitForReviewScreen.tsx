@@ -170,7 +170,7 @@ function PageReviewRow({
           className={cn(
             "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium shrink-0 transition-colors",
             ready
-              ? "bg-emerald-600 text-white hover:bg-emerald-700"
+              ? "bg-primary text-primary-foreground hover:bg-primary/90"
               : "bg-slate-50 text-slate-400 border border-slate-200 cursor-not-allowed"
           )}
         >

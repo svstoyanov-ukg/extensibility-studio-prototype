@@ -1,0 +1,87 @@
+id: ignite-dls-design-tokens
+name: "UKG Ignite DLS Design Token System"
+type: convention
+sub_type: code-convention
+enforcement: strict
+applies_to_modules:
+  - artifacts/claude-design-builder
+provenance: manual
+created: "2026-06-16"
+last_updated: "2026-06-16"
+
+description: |
+  The claude-design-builder artifact is themed to the UKG Ignite DLS
+  (Design Language System, Core v7.15). All brand color, surface, radius,
+  spacing, and typography decisions flow through CSS custom properties in
+  `src/index.css`, never through hardcoded hex values or Tailwind brand
+  color utilities (e.g. `emerald-*`, `teal-*`, `#005151`).
+
+  Two token layers exist in `src/index.css`:
+
+  1. Ignite reference tokens (`--ignite-*`): the resolved source-of-truth
+     values pulled from the Ignite DLS variables (UKG mode). Examples:
+       --ignite-action-high: #13352c   (primary / action color)
+       --ignite-action-on-dark: #78cfb8 (primary on dark surfaces)
+       --ignite-accent-icon: #3ad6c5    (bright accent / ring)
+       --ignite-surface-accent: #e2f8f6 (mint tint surface)
+       --ignite-surface-darker: #f2f4f4 (muted/secondary surface)
+       --ignite-radius-card: 12px, --ignite-radius-pill: 9999px
+       spacing scale 1/2/4/8/16/24/32/40/48/56, touch target 44px
+     Use these only when authoring new Ignite-specific surfaces that have
+     no semantic equivalent.
+
+  2. Semantic shadcn tokens (`--primary`, `--accent`, `--muted`, `--ring`,
+     etc.): mapped onto the Ignite reference values as HSL triples so every
+     shadcn/ui primitive inherits the Ignite system automatically.
+       --primary maps to Ignite action_high (#13352c) in light,
+         and to action_on_dark mint (#78cfb8) in `.dark`.
+       --accent maps to Ignite surface_accent (mint tint).
+       --secondary / --muted map to Ignite surface_lightDarker (#f2f4f4).
+       --ring maps to Ignite accent_icon (#3ad6c5).
+       --foreground / --muted-foreground follow the Ignite black-alpha
+         text ramp (~0.95 / ~0.62).
+
+  Rules:
+  - Component code references semantic tokens via Tailwind utilities
+    (`bg-primary`, `text-primary-foreground`, `bg-accent`, `border-primary`,
+    `text-muted-foreground`, `ring-ring`). Do NOT hardcode brand hex or use
+    Tailwind brand palettes for brand surfaces.
+  - The UKG logo lime (`#E5FF1E` / `text-lime-300`) is an intentional brand
+    accent and is exempt.
+  - `emerald-*`/`amber-*` are retained ONLY as a semantic success/warning
+    STATUS family (badges, validation checkmarks, banner variants), distinct
+    from the dark-green brand primary. Do not use them for primary CTAs,
+    navigation selection, or brand chrome.
+  - Component radii follow Ignite: cards/containers use `rounded-xl` (12px);
+    pill controls (toggles, filter chips) use `rounded-full`.
+  - Adding a new brand color or a new semantic token is a design-system
+    change: discuss before introducing, then add it to BOTH token layers in
+    `src/index.css` rather than inline.
+
+reference_files:
+  - artifacts/claude-design-builder/src/index.css
+  - artifacts/claude-design-builder/src/components/Shell.tsx
+  - artifacts/claude-design-builder/src/components/Sidebar.tsx
+  - artifacts/claude-design-builder/src/components/ui/toggle.tsx
+  - artifacts/claude-design-builder/src/components/ui/alert.tsx
+
+examples:
+  - description: "Brand chrome reads the primary semantic token, not a hex literal."
+    code: |
+      // Shell.tsx header
+      <header className="h-16 bg-primary text-primary-foreground ...">
+  - description: "Ignite banner = left accent rail + tinted surface via alert variants."
+    code: |
+      // ui/alert.tsx
+      info: "border-l-4 border-l-[hsl(var(--ring))] bg-accent text-accent-foreground ..."
+  - description: "Pill control radius for toggles/chips."
+    code: |
+      // ui/toggle.tsx
+      "inline-flex ... rounded-full ... data-[state=on]:bg-accent ..."
+
+violations:
+  - description: "Hardcoded brand hex / Tailwind brand palette for brand surfaces."
+    code: |
+      // WRONG — bypasses the token system
+      <header className="bg-gradient-to-r from-[#003d3d] to-[#005151] text-white">
+      <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">

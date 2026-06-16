@@ -18,8 +18,8 @@ export function PlaceholderScreen({
       </div>
 
       <div className="bg-white border border-dashed border-slate-300 rounded-xl py-20 px-6 flex flex-col items-center justify-center text-center shadow-sm">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-100 flex items-center justify-center mb-5">
-          <Icon className="w-8 h-8 text-emerald-700" />
+        <div className="w-16 h-16 rounded-2xl bg-accent flex items-center justify-center mb-5">
+          <Icon className="w-8 h-8 text-primary" />
         </div>
         <h3 className="text-lg font-semibold text-slate-800">{title} is coming soon</h3>
         <p className="text-sm text-slate-500 max-w-md mt-2">
@@ -27,7 +27,7 @@ export function PlaceholderScreen({
           experience will land here in an upcoming release.
         </p>
         <div className="flex items-center gap-3 mt-6">
-          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Sparkles className="w-4 h-4 mr-2" /> Request Early Access
           </Button>
           <Button variant="outline">View Roadmap</Button>

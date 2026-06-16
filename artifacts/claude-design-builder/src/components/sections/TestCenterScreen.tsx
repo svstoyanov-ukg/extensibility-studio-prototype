@@ -738,7 +738,7 @@ export function TestCenterScreen() {
                 value={t.id}
                 className={cn(
                   "rounded-none border-b-2 border-transparent px-3 pb-2.5 pt-1 text-sm text-slate-500",
-                  "data-[state=active]:border-emerald-600 data-[state=active]:text-emerald-700 data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                  "data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
                 )}
               >
                 <Icon className="w-4 h-4 mr-1.5" /> {t.label}
@@ -798,7 +798,7 @@ export function TestCenterScreen() {
                       onClick={() => runSuite(page)}
                       className={cn(
                         "shrink-0 text-white",
-                        page.testsPassed ? "bg-slate-600 hover:bg-slate-700" : "bg-emerald-600 hover:bg-emerald-700"
+                        page.testsPassed ? "bg-slate-600 hover:bg-slate-700" : "bg-primary hover:bg-primary/90"
                       )}
                     >
                       {page.testsPassed ? (
@@ -969,7 +969,7 @@ export function TestCenterScreen() {
                     <SelectItem value="manager-approvals-v1">manager-approvals-v1</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button className="bg-emerald-700 hover:bg-emerald-800 text-white shrink-0">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0">
                   <Rocket className="w-4 h-4 mr-2" /> Deploy Pipeline
                 </Button>
               </div>
@@ -1001,7 +1001,7 @@ export function TestCenterScreen() {
                   defaultValue="/health"
                   className="flex-1 h-10 bg-white border-slate-200 font-mono text-sm"
                 />
-                <Button className="bg-emerald-700 hover:bg-emerald-800 text-white shrink-0">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0">
                   <Send className="w-4 h-4 mr-2" /> Send
                 </Button>
               </div>
@@ -1023,7 +1023,7 @@ export function TestCenterScreen() {
               <input ref={fileRef} type="file" accept=".csv,.json" className="hidden" onChange={onUpload} />
               <Button
                 onClick={() => fileRef.current?.click()}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
               >
                 <Upload className="w-4 h-4 mr-2" /> Upload Dataset
               </Button>

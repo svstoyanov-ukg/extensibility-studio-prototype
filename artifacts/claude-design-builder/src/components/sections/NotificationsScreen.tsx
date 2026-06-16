@@ -99,7 +99,7 @@ function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none rounded-md border border-slate-200 bg-white pl-3 pr-8 py-1.5 text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 hover:border-slate-300 cursor-pointer"
+        className="appearance-none rounded-md border border-slate-200 bg-white pl-3 pr-8 py-1.5 text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-ring/40 hover:border-slate-300 cursor-pointer"
       >
         <option value="all">{allLabel}</option>
         {options.map((o) => (
@@ -202,7 +202,7 @@ function NotificationRow({
           </button>
           <button
             onClick={onApprove}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium bg-[#005151] text-white hover:bg-[#003d3d] transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
           >
             <CheckCircle2 className="w-3.5 h-3.5" /> Approve
           </button>

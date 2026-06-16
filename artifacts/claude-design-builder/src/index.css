@@ -67,6 +67,32 @@
 }
 
 :root {
+  /* ── UKG Ignite DLS reference tokens (source of truth) ──────────────
+     Resolved from Ignite DLS Core v7.15 variables (UKG mode). Use these
+     for any new Ignite-specific surface; semantic tokens below map onto
+     them so the shadcn primitives inherit the Ignite system automatically. */
+  --ignite-action-high: #13352c;        /* ukg_sys_color_action_high (primary)   */
+  --ignite-action-on-dark: #78cfb8;      /* ukg_sys_color_action_high_onDark      */
+  --ignite-accent-icon: #3ad6c5;         /* ukg_sys_color_accentIcon_light        */
+  --ignite-accent-bar: #78cfb8;          /* Accent Card Bar                       */
+  --ignite-text-action: #0b1e19;         /* ukg_sys_color_text_action_onLight     */
+  --ignite-surface-light: #ffffff;       /* surface_light                         */
+  --ignite-surface-darker: #f2f4f4;      /* surface_lightDarker                   */
+  --ignite-surface-accent: #e2f8f6;      /* surface_accent                        */
+  --ignite-surface-ai: #f6f6fc;          /* ai_surface_2                          */
+  /* Black-alpha text ramp (text on light) */
+  --ignite-text-primary: rgba(0,0,0,.95);
+  --ignite-text-secondary: rgba(0,0,0,.65);
+  --ignite-text-tertiary: rgba(0,0,0,.60);
+  /* Spacing scale (ukg_ref_spacing_*) and touch target */
+  --ignite-space-1: 1px;  --ignite-space-2: 2px;  --ignite-space-4: 4px;
+  --ignite-space-8: 8px;  --ignite-space-16: 16px; --ignite-space-24: 24px;
+  --ignite-space-32: 32px; --ignite-space-40: 40px; --ignite-space-48: 48px;
+  --ignite-space-56: 56px; --ignite-size-touch: 44px;
+  /* Component radii observed in Ignite (card container vs. pill control) */
+  --ignite-radius-card: 12px;
+  --ignite-radius-pill: 9999px;
+
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
 
@@ -75,47 +101,47 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 210 20% 98%;
-  --foreground: 222 47% 11%;
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 173 66% 54%;
+  --background: 180 9% 98%;
+  --foreground: 0 0% 5%;
+  --border: 180 9% 90%;
+  --input: 180 9% 90%;
+  --ring: 173 66% 53%;
 
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 214 32% 91%;
+  --card-foreground: 0 0% 5%;
+  --card-border: 180 9% 90%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 214 32% 91%;
+  --popover-foreground: 0 0% 5%;
+  --popover-border: 180 9% 90%;
 
-  --primary: 180 100% 16%;
+  --primary: 164 47% 14%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222 47% 11%;
+  --secondary: 180 9% 95%;
+  --secondary-foreground: 164 46% 8%;
 
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
+  --muted: 180 9% 95%;
+  --muted-foreground: 0 0% 38%;
 
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222 47% 11%;
+  --accent: 174 61% 93%;
+  --accent-foreground: 164 47% 14%;
 
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
 
   --sidebar: 0 0% 100%;
-  --sidebar-foreground: 222 47% 11%;
-  --sidebar-border: 214 32% 91%;
-  --sidebar-primary: 180 100% 16%;
+  --sidebar-foreground: 0 0% 5%;
+  --sidebar-border: 180 9% 90%;
+  --sidebar-primary: 164 47% 14%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 210 40% 96.1%;
-  --sidebar-accent-foreground: 222 47% 11%;
-  --sidebar-ring: 173 66% 54%;
+  --sidebar-accent: 174 61% 93%;
+  --sidebar-accent-foreground: 164 47% 14%;
+  --sidebar-ring: 173 66% 53%;
 
-  --chart-1: 180 100% 16%;
-  --chart-2: 173 66% 54%;
-  --chart-3: 67 100% 56%;
+  --chart-1: 164 47% 14%;
+  --chart-2: 173 66% 53%;
+  --chart-3: 164 48% 64%;
   --chart-4: 45 90% 50%;
   --chart-5: 90 80% 40%;
 
@@ -165,8 +191,8 @@
   --popover-foreground: 210 40% 98%;
   --popover-border: 217.2 32.6% 17.5%;
 
-  --primary: 173 66% 54%;
-  --primary-foreground: 222 47% 11%;
+  --primary: 164 48% 64%;
+  --primary-foreground: 164 46% 8%;
 
   --secondary: 217.2 32.6% 17.5%;
   --secondary-foreground: 210 40% 98%;
@@ -174,8 +200,8 @@
   --muted: 217.2 32.6% 17.5%;
   --muted-foreground: 215 20.2% 65.1%;
 
-  --accent: 217.2 32.6% 17.5%;
-  --accent-foreground: 210 40% 98%;
+  --accent: 167 30% 22%;
+  --accent-foreground: 164 48% 64%;
 
   --destructive: 0 62.8% 30.6%;
   --destructive-foreground: 210 40% 98%;
@@ -183,15 +209,15 @@
   --sidebar: 222 47% 11%;
   --sidebar-foreground: 210 40% 98%;
   --sidebar-border: 217.2 32.6% 17.5%;
-  --sidebar-primary: 262 83% 68%;
-  --sidebar-primary-foreground: 222 47% 11%;
-  --sidebar-accent: 217.2 32.6% 17.5%;
-  --sidebar-accent-foreground: 210 40% 98%;
-  --sidebar-ring: 262 83% 58%;
+  --sidebar-primary: 164 48% 64%;
+  --sidebar-primary-foreground: 164 46% 8%;
+  --sidebar-accent: 167 30% 22%;
+  --sidebar-accent-foreground: 164 48% 64%;
+  --sidebar-ring: 173 66% 53%;
 
-  --chart-1: 262 83% 68%;
-  --chart-2: 180 70% 50%;
-  --chart-3: 340 70% 60%;
+  --chart-1: 164 48% 64%;
+  --chart-2: 173 66% 53%;
+  --chart-3: 164 47% 40%;
   --chart-4: 45 90% 60%;
   --chart-5: 90 80% 50%;
 }

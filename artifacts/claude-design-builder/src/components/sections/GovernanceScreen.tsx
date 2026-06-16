@@ -37,7 +37,7 @@ export function GovernanceScreen() {
             className={cn(
               "px-3 pb-2.5 pt-1 text-sm border-b-2 transition-colors",
               tab === t.id
-                ? "border-emerald-600 text-emerald-700 font-medium"
+                ? "border-primary text-primary font-medium"
                 : "border-transparent text-slate-500 hover:text-slate-700"
             )}
           >
@@ -85,7 +85,7 @@ export function GovernanceScreen() {
                     <Button
                       size="sm"
                       onClick={() => markGovernanceApproved(p.id)}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
                     >
                       <ShieldCheck className="w-3.5 h-3.5 mr-1.5" /> Approve
                     </Button>

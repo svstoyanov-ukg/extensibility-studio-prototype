@@ -11,6 +11,12 @@ const alertVariants = cva(
         default: "bg-background text-foreground",
         destructive:
           "border-destructive/50 text-destructive dark:border-destructive [&>svg]:text-destructive",
+        // Ignite DLS banner treatments: left accent rail + tinted surface
+        info: "border-l-4 border-l-[hsl(var(--ring))] bg-accent text-accent-foreground [&>svg]:text-[hsl(var(--ring))]",
+        success:
+          "border-l-4 border-l-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200 [&>svg]:text-emerald-600",
+        warning:
+          "border-l-4 border-l-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200 [&>svg]:text-amber-600",
       },
     },
     defaultVariants: {

@@ -129,7 +129,7 @@ export function BuildDeployScreen() {
                 onClick={() => setRecordType(tab.id)}
                 className={cn(
                   "flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors",
-                  active ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+                  active ? "bg-primary text-primary-foreground shadow-sm" : "text-slate-600 hover:bg-slate-100"
                 )}
               >
                 <Icon className="w-4 h-4" />
@@ -149,7 +149,7 @@ export function BuildDeployScreen() {
           <button className="p-2 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Refresh builds">
             <RefreshCw className="w-4 h-4" />
           </button>
-          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
             <Plus className="w-4 h-4 mr-2" /> New Build
           </Button>
         </div>
@@ -225,8 +225,8 @@ function PipelineTracker({ flags }: { flags: boolean[] }) {
               <span
                 className={cn(
                   "w-4 h-4 rounded-full flex items-center justify-center border text-[9px]",
-                  done && "bg-emerald-600 border-emerald-600 text-white",
-                  active && "bg-emerald-50 border-emerald-500 text-emerald-600",
+                  done && "bg-primary border-primary text-primary-foreground",
+                  active && "bg-accent border-primary text-primary",
                   !done && !active && "bg-white border-slate-200 text-slate-300"
                 )}
               >
@@ -235,7 +235,7 @@ function PipelineTracker({ flags }: { flags: boolean[] }) {
               <span
                 className={cn(
                   "text-[11px] whitespace-nowrap",
-                  done ? "text-slate-600" : active ? "text-emerald-700 font-medium" : "text-slate-400"
+                  done ? "text-slate-600" : active ? "text-primary font-medium" : "text-slate-400"
                 )}
               >
                 {step.label}
@@ -316,7 +316,7 @@ function PageBuildRow({
             <Button
               size="sm"
               onClick={onValidateDeploy}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               <Rocket className="w-3.5 h-3.5 mr-1.5" /> Validate &amp; Deploy
             </Button>
@@ -385,7 +385,7 @@ function BuildRow({
           <Button
             size="sm"
             onClick={onValidateDeploy}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white shrink-0"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0"
           >
             <Rocket className="w-3.5 h-3.5 mr-1.5" /> Validate &amp; Deploy
           </Button>
