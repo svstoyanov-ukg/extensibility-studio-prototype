@@ -27,6 +27,8 @@ import {
   Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SubmitFlowExplainer } from "./SubmitFlowExplainer";
+import { DEFAULT_SUBMIT_FLOW } from "./pagesData";
 
 type PreviewRole = "employee" | "manager" | "admin";
 
@@ -257,6 +259,11 @@ function PreviewCanvas({ role }: { role: PreviewRole }) {
         {role === "employee" && " · click any label to edit"}
       </div>
       {role === "employee" && <EmployeePreview />}
+      {role === "employee" && (
+        <div className="w-full max-w-md mt-4">
+          <SubmitFlowExplainer flow={DEFAULT_SUBMIT_FLOW} defaultOpen={false} />
+        </div>
+      )}
       {role === "manager" && <ManagerPreview />}
       {role === "admin" && <AdminPreview />}
     </div>

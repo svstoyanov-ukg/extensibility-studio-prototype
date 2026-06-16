@@ -1,5 +1,6 @@
 import { useBuilder } from "./BuilderContext";
 import { useNavigation } from "./NavigationContext";
+import { useLearning } from "./LearningContext";
 import { StageRenderer } from "./StageRenderer";
 import { plainName, TYPE_PLAIN } from "./mockData";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,8 @@ import {
   X,
   Info,
   AlertTriangle,
+  BookOpen,
+  LifeBuoy,
 } from "lucide-react";
 
 // Goal-language step names replace the technical "Registry / Build / Test".
@@ -74,6 +77,7 @@ function SaveState({ className }: { className?: string }) {
 
 export function Header({ builderOpen }: { builderOpen: boolean }) {
   const { goal, saveDraft } = useBuilder();
+  const { openOnboarding, openGlossary } = useLearning();
 
   return (
     <header className="h-16 bg-gradient-to-r from-[#003d3d] to-[#005151] text-white flex items-center justify-between px-6 shrink-0 border-b border-[#003d3d] z-10 sticky top-0">
@@ -91,11 +95,33 @@ export function Header({ builderOpen }: { builderOpen: boolean }) {
         </div>
       </div>
 
-      {builderOpen && (
-        <div className="flex items-center gap-3 shrink-0">
-          <span className="hidden md:inline-flex">
+      <div className="flex items-center gap-2 shrink-0">
+        {builderOpen && (
+          <span className="hidden md:inline-flex mr-1">
             <SaveStateOnDark />
           </span>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => openGlossary()}
+          className="text-white/90 hover:text-white hover:bg-white/10"
+          aria-label="Open glossary"
+        >
+          <BookOpen className="w-4 h-4 sm:mr-1.5" />
+          <span className="hidden sm:inline">Glossary</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={openOnboarding}
+          className="text-white/90 hover:text-white hover:bg-white/10"
+          aria-label="Open the welcome tour"
+        >
+          <LifeBuoy className="w-4 h-4 sm:mr-1.5" />
+          <span className="hidden sm:inline">Help</span>
+        </Button>
+        {builderOpen && (
           <Button
             variant="ghost"
             size="sm"
@@ -104,8 +130,8 @@ export function Header({ builderOpen }: { builderOpen: boolean }) {
           >
             Save draft
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }

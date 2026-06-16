@@ -1,10 +1,13 @@
 import { BuilderProvider, useBuilder } from "./_shared/BuilderContext";
 import { NavigationProvider } from "./_shared/NavigationContext";
 import { PagesProvider, usePages } from "./_shared/PagesContext";
+import { LearningProvider } from "./_shared/LearningContext";
 import { Header, BuilderWorkspace } from "./_shared/BuilderShell";
 import { PagesScreen } from "./_shared/PagesScreen";
 import { PageDetailView } from "./_shared/PageDetailView";
 import { AssetDetailDrawer } from "./_shared/AssetDetailDrawer";
+import { OnboardingDialog } from "./_shared/OnboardingDialog";
+import { GlossaryDialog } from "./_shared/GlossaryDialog";
 import { Toaster } from "@/components/ui/toaster";
 
 function PagesArea() {
@@ -30,6 +33,8 @@ function FlowInner() {
         )}
       </div>
       <AssetDetailDrawer />
+      <OnboardingDialog />
+      <GlossaryDialog />
       <Toaster />
     </div>
   );
@@ -40,7 +45,9 @@ export function PagesFlowRedesign() {
     <NavigationProvider>
       <BuilderProvider>
         <PagesProvider>
-          <FlowInner />
+          <LearningProvider>
+            <FlowInner />
+          </LearningProvider>
         </PagesProvider>
       </BuilderProvider>
     </NavigationProvider>

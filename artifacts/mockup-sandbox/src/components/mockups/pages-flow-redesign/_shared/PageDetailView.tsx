@@ -10,6 +10,10 @@ import {
   PageStatus,
 } from "./pagesData";
 import { PublishExplainer } from "./PublishExplainer";
+import { PageInsights } from "./PageInsights";
+import { SharePanel } from "./SharePanel";
+import { SubmitFlowExplainer } from "./SubmitFlowExplainer";
+import { InfoTip } from "./InfoTip";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,6 +55,9 @@ import {
   UserCheck,
   PenLine,
   ThumbsUp,
+  LayoutDashboard,
+  BarChart3,
+  Share2,
 } from "lucide-react";
 
 const STATUS_BADGE: Record<PageStatus, string> = {
@@ -132,10 +139,62 @@ export function PageDetailView() {
 
       {/* Body switches on perspective */}
       {viewMode === "owner" ? (
-        <OwnerPanel page={page} />
+        <OwnerView page={page} />
       ) : (
         <ReviewerPanel page={page} />
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Owner view — Overview / Insights / Share sub-navigation            */
+/* ------------------------------------------------------------------ */
+
+type OwnerTab = "overview" | "insights" | "share";
+
+function OwnerView({ page }: { page: PageRecord }) {
+  const [tab, setTab] = useState<OwnerTab>("overview");
+  const published = page.status === "Published";
+
+  const tabs: { id: OwnerTab; label: string; icon: typeof LayoutDashboard }[] = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "insights", label: "Insights", icon: BarChart3 },
+    { id: "share", label: "Share", icon: Share2 },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-slate-200">
+        <nav className="flex items-center gap-1 -mb-px">
+          {tabs.map((t) => {
+            const active = tab === t.id;
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  "inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold border-b-2 transition-colors",
+                  active
+                    ? "border-[#005151] text-[#005151]"
+                    : "border-transparent text-slate-500 hover:text-slate-900"
+                )}
+              >
+                <Icon className="w-4 h-4" />
+                {t.label}
+                {t.id === "insights" && published && page.insights?.issues.length ? (
+                  <span className="ml-0.5 w-1.5 h-1.5 rounded-full bg-amber-400" />
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {tab === "overview" && <OwnerPanel page={page} />}
+      {tab === "insights" && <PageInsights page={page} />}
+      {tab === "share" && <SharePanel page={page} />}
     </div>
   );
 }
@@ -239,8 +298,9 @@ function LifecycleStepper({ status }: { status: PageStatus }) {
         <RotateCcw className="w-4 h-4 text-[#005151] mt-0.5 shrink-0" />
         <p className="text-xs text-slate-600 leading-relaxed">
           <span className="font-semibold text-slate-800">Editing is always safe.</span>{" "}
-          Changing a published page starts a fresh version as a draft — the live
-          page keeps running until your new version is reviewed and published.
+          Changing a published page starts a fresh version
+          <InfoTip term="version" className="mx-0.5" /> as a draft — the live page
+          keeps running until your new version is reviewed and published.
         </p>
       </div>
     </div>
@@ -256,6 +316,7 @@ function OwnerPanel({ page }: { page: PageRecord }) {
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
       <div className="lg:col-span-3 space-y-6">
         <NextStepCard page={page} />
+        {page.submitFlow && <SubmitFlowExplainer flow={page.submitFlow} defaultOpen={false} />}
         <PublishExplainer />
       </div>
       <div className="lg:col-span-2">

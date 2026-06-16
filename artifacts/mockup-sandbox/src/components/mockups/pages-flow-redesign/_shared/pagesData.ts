@@ -50,6 +50,76 @@ export type AgentReviewSummary = {
   recommendation: string;
 };
 
+// ---------------------------------------------------------------------------
+// Reach & Learning layer (Phase 4)
+// What happens to a page once it's live: who reaches it (insights/health),
+// how it's distributed (share + access, incl. the Bryte agent), and what a
+// submission actually does (write-back destination + where results land).
+// All plain-language; raw analytics jargon stays out.
+// ---------------------------------------------------------------------------
+
+export type InsightTrend = "up" | "down" | "flat";
+
+// A single plain-language usage number with friendly context.
+export type InsightMetric = {
+  label: string; // "Opened"
+  value: string; // "1,284"
+  sub: string; // "people viewed this page"
+  delta?: string; // "+12% vs last month"
+  trend?: InsightTrend;
+};
+
+export type IssueSeverity = "info" | "warn" | "error";
+
+// A health issue stated the way a non-engineer would read it.
+export type PageIssue = {
+  id: string;
+  label: string; // "3 submissions didn't reach UKG Pro"
+  detail: string; // plain explanation + what to do
+  severity: IssueSeverity;
+  when: string;
+};
+
+export type PageInsights = {
+  metrics: InsightMetric[]; // views, submissions, completion
+  adoptionPct: number; // 0–100 reach across the eligible audience
+  adoptionLabel: string; // "of 240 eligible employees have used it"
+  issues: PageIssue[]; // errors/fails — empty means healthy
+};
+
+export type AccessKind = "person" | "group" | "agent";
+
+export type AccessLevel =
+  | "Can view"
+  | "Can submit"
+  | "Can manage"
+  | "Automated access";
+
+// Who (or what) can reach a page. Agents like Bryte appear alongside people.
+export type AccessEntry = {
+  id: string;
+  name: string;
+  detail: string; // role / description, plain language
+  kind: AccessKind;
+  initials: string;
+  access: AccessLevel;
+};
+
+export type SubmitFlowStep = {
+  title: string; // "Creates a PTO request in UKG Pro"
+  detail: string; // plain explanation
+};
+
+// "What happens on submit" — the destination + write-back + where results land.
+export type SubmitFlow = {
+  actionLabel: string; // the button people press, e.g. "Submit request"
+  destination: string; // "UKG Pro · Time-off requests"
+  writeBack: boolean; // does it write data back into a system of record?
+  writeBackLabel: string; // plain: what gets written, and that it's reversible/safe
+  steps: SubmitFlowStep[]; // ordered, plain "what happens" steps
+  resultsLocation: string; // where the person can see the outcome
+};
+
 export type PageRecord = {
   id: string;
   name: string;
@@ -65,6 +135,11 @@ export type PageRecord = {
   reviewerId: string | null;
   comments: ReviewComment[];
   agentSummary: AgentReviewSummary;
+  // Reach & Learning (Phase 4)
+  // insights only exist once a page has been live (Published pages).
+  insights?: PageInsights;
+  access?: AccessEntry[];
+  submitFlow?: SubmitFlow;
 };
 
 export const REVIEWERS: Reviewer[] = [
@@ -127,6 +202,103 @@ const DEFAULT_SUMMARY: AgentReviewSummary = {
     "Looks safe to publish. The only live connection is read-only Timekeeping data. Suggested next step: confirm the visibility is Internal, then approve.",
 };
 
+// "What happens on submit" for the PTO request form. Used both by the live page
+// detail and by the builder preview so makers see the destination as they design.
+export const DEFAULT_SUBMIT_FLOW: SubmitFlow = {
+  actionLabel: "Submit request",
+  destination: "UKG Pro · Time-off requests",
+  writeBack: true,
+  writeBackLabel:
+    "Creates a real PTO request in UKG Pro under the employee's record. Nothing is approved yet — it just starts the request.",
+  steps: [
+    {
+      title: "Creates a PTO request in UKG Pro",
+      detail:
+        "The dates and hours become a time-off request on the employee's UKG Pro record — the same place HR already looks.",
+    },
+    {
+      title: "Routes to the employee's manager for approval",
+      detail:
+        "The manager gets a notification and can approve or decline. The page itself never approves anything.",
+    },
+    {
+      title: "Sends a confirmation to the employee",
+      detail:
+        "The person who submitted sees an on-screen confirmation and gets an email with the request details.",
+    },
+  ],
+  resultsLocation:
+    "Employees track status under \"My time off\" in UKG Pro; managers see it in their approvals queue.",
+};
+
+const HEALTHY_PTO_INSIGHTS: PageInsights = {
+  metrics: [
+    { label: "Opened", value: "1,284", sub: "people viewed this page", delta: "+12% vs last month", trend: "up" },
+    { label: "Submitted", value: "318", sub: "requests started here", delta: "+8% vs last month", trend: "up" },
+    { label: "Completed", value: "94%", sub: "of starts finished the form", delta: "+3 pts", trend: "up" },
+  ],
+  adoptionPct: 72,
+  adoptionLabel: "of 240 eligible employees have used it at least once",
+  issues: [
+    {
+      id: "p1-i1",
+      label: "3 submissions didn't reach UKG Pro",
+      detail:
+        "UKG Pro was briefly unavailable on Jun 14. The 3 affected requests were retried automatically and went through — no action needed.",
+      severity: "warn",
+      when: "Jun 14, 2026",
+    },
+  ],
+};
+
+const APPROVALS_INSIGHTS: PageInsights = {
+  metrics: [
+    { label: "Opened", value: "642", sub: "manager visits", delta: "+5% vs last month", trend: "up" },
+    { label: "Actioned", value: "287", sub: "requests approved or declined", delta: "flat", trend: "flat" },
+    { label: "Median time", value: "4h", sub: "from request to decision", delta: "−1h faster", trend: "up" },
+  ],
+  adoptionPct: 88,
+  adoptionLabel: "of 32 managers have used it this quarter",
+  issues: [],
+};
+
+const ONBOARDING_INSIGHTS: PageInsights = {
+  metrics: [
+    { label: "Opened", value: "2,910", sub: "new-hire visits", delta: "+20% vs last month", trend: "up" },
+    { label: "Completed", value: "81%", sub: "finished all onboarding steps", delta: "−4 pts", trend: "down" },
+    { label: "Avg. time", value: "11m", sub: "to complete", delta: "flat", trend: "flat" },
+  ],
+  adoptionPct: 96,
+  adoptionLabel: "of 120 new hires reached it in their first week",
+  issues: [
+    {
+      id: "p5-i1",
+      label: "Completion dipped 4 points this month",
+      detail:
+        "More people are stopping at the benefits-enrollment step. Worth a look — the new step may need clearer instructions.",
+      severity: "info",
+      when: "This month",
+    },
+  ],
+};
+
+const PTO_ACCESS: AccessEntry[] = [
+  { id: "a1", name: "All employees", detail: "Everyone in the company", kind: "group", initials: "AE", access: "Can submit" },
+  { id: "a2", name: "People team", detail: "HR partners & admins", kind: "group", initials: "PT", access: "Can manage" },
+  { id: "a3", name: "Bryte", detail: "UKG's AI assistant — answers \"how do I request PTO?\" and can pre-fill this form for employees", kind: "agent", initials: "BR", access: "Automated access" },
+];
+
+const APPROVALS_ACCESS: AccessEntry[] = [
+  { id: "a4", name: "People managers", detail: "Anyone with direct reports", kind: "group", initials: "PM", access: "Can submit" },
+  { id: "a5", name: "People team", detail: "HR partners & admins", kind: "group", initials: "PT", access: "Can manage" },
+  { id: "a6", name: "Bryte", detail: "UKG's AI assistant — can surface pending approvals to managers", kind: "agent", initials: "BR", access: "Automated access" },
+];
+
+const ONBOARDING_ACCESS: AccessEntry[] = [
+  { id: "a7", name: "Anyone with the link", detail: "Public page — no sign-in required", kind: "group", initials: "WL", access: "Can view" },
+  { id: "a8", name: "People team", detail: "HR partners & admins", kind: "group", initials: "PT", access: "Can manage" },
+];
+
 export const SEED_PAGES: PageRecord[] = [
   {
     id: "p1",
@@ -140,6 +312,9 @@ export const SEED_PAGES: PageRecord[] = [
     reviewerId: null,
     comments: [],
     agentSummary: DEFAULT_SUMMARY,
+    insights: HEALTHY_PTO_INSIGHTS,
+    access: PTO_ACCESS,
+    submitFlow: DEFAULT_SUBMIT_FLOW,
     versions: [
       { id: "p1-v3", label: "Version 3", state: "Published", date: "Jun 16, 2026", author: "Anh Nguyen", summary: "Reworded the balance warning to plain language.", isCurrent: true },
       { id: "p1-v2", label: "Version 2", state: "Archived", date: "Jun 02, 2026", author: "Anh Nguyen", summary: "Added the half-day option to the leave picker.", isCurrent: false },
@@ -158,6 +333,8 @@ export const SEED_PAGES: PageRecord[] = [
     reviewerId: null,
     comments: [],
     agentSummary: DEFAULT_SUMMARY,
+    insights: APPROVALS_INSIGHTS,
+    access: APPROVALS_ACCESS,
     versions: [
       { id: "p2-v2", label: "Version 2", state: "Published", date: "Jun 15, 2026", author: "Anh Nguyen", summary: "Grouped pending requests by team.", isCurrent: true },
       { id: "p2-v1", label: "Version 1", state: "Archived", date: "May 28, 2026", author: "Anh Nguyen", summary: "First published version.", isCurrent: false },
@@ -231,6 +408,8 @@ export const SEED_PAGES: PageRecord[] = [
     reviewerId: null,
     comments: [],
     agentSummary: DEFAULT_SUMMARY,
+    insights: ONBOARDING_INSIGHTS,
+    access: ONBOARDING_ACCESS,
     versions: [
       { id: "p5-v2", label: "Version 2", state: "Published", date: "Jun 09, 2026", author: "Jordan Carter", summary: "Added the benefits-enrollment step.", isCurrent: true },
       { id: "p5-v1", label: "Version 1", state: "Archived", date: "May 15, 2026", author: "Jordan Carter", summary: "First published version.", isCurrent: false },
