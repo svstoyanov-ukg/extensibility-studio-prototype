@@ -1,0 +1,27 @@
+id: pnpm-only-package-manager
+name: "pnpm Is the Only Package Manager"
+type: convention
+sub_type: dependency-rule
+enforcement: strict
+applies_to_modules:
+  - "*"
+provenance: detected
+created: "2026-06-16"
+last_updated: "2026-06-16"
+
+description: |
+  This repository is a pnpm workspace and pnpm is the only supported package
+  manager. The root `package.json` `preinstall` script deletes any
+  `package-lock.json`/`yarn.lock` and hard-exits with "Use pnpm instead" unless
+  the installer is pnpm.
+
+  Always install/manage dependencies with pnpm (e.g.
+  `pnpm --filter @workspace/<pkg> add <dep>`). Do NOT run `npm install` or
+  `yarn add` — they will fail the preinstall guard or produce a stray lockfile.
+
+violations:
+  - "Running `npm install` or `yarn add` anywhere in the repo"
+  - "Committing a package-lock.json or yarn.lock"
+
+reference_files:
+  - "package.json"

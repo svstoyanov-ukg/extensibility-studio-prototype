@@ -1,0 +1,37 @@
+id: react-context-guarded-hook
+name: "React Context: Provider + Guarded use* Hook"
+type: convention
+sub_type: architectural-pattern
+enforcement: recommended
+applies_to_modules:
+  - "artifacts/claude-design-builder/src/components"
+  - "artifacts/mockup-sandbox/src/components/mockups/pages-flow-redesign/_shared"
+provenance: detected
+created: "2026-06-16"
+last_updated: "2026-06-16"
+
+description: |
+  Shared application state is provided through React Context using a consistent
+  three-part shape: a `createContext`, a `Provider` component, and a `use*` hook
+  that reads the context and THROWS when it is missing
+  (e.g. `if (!ctx) throw new Error("useBuilder must be used within BuilderProvider")`).
+
+  This pattern is used by BuilderContext, NavigationContext, LearningContext, and
+  PagesContext. When adding new shared state, follow the same shape: export a
+  Provider and a guarded `use*` hook. Do NOT call `useContext(...)` directly in
+  consumers (it returns undefined silently) and do NOT prop-drill app-wide state.
+
+examples:
+  - file: "artifacts/claude-design-builder/src/components/BuilderContext.tsx"
+    snippet: |
+      export function useBuilder() {
+        const ctx = useContext(BuilderContext);
+        if (!ctx) throw new Error("useBuilder must be used within BuilderProvider");
+        return ctx;
+      }
+
+reference_files:
+  - "artifacts/claude-design-builder/src/components/BuilderContext.tsx"
+  - "artifacts/claude-design-builder/src/components/NavigationContext.tsx"
+  - "artifacts/mockup-sandbox/src/components/mockups/pages-flow-redesign/_shared/LearningContext.tsx"
+  - "artifacts/mockup-sandbox/src/components/mockups/pages-flow-redesign/_shared/PagesContext.tsx"

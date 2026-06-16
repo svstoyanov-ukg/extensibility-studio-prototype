@@ -1,0 +1,27 @@
+id: typecheck-gate
+name: "tsc --noEmit Typecheck Must Pass"
+type: verification
+triggered_by_modules:
+  - "*"
+provenance: detected
+created: "2026-06-16"
+last_updated: "2026-06-16"
+
+quality_standards:
+  - standard: "Typecheck passes before work is considered done"
+    description: |
+      Every artifact defines `typecheck: tsc -p tsconfig.json --noEmit`, the root
+      aggregates them (`typecheck:libs` via `tsc --build` + per-artifact typecheck),
+      and `build` runs `typecheck` before building. There is no linter, formatter,
+      or test runner in this repo, so typecheck is the single automated correctness
+      gate — and a type error also breaks `build`/deploys.
+    enforcement: strict
+
+test_expectations:
+  unit_tests:
+    when_required: "No unit test runner is configured in this repo."
+    patterns: "Correctness is verified via the TypeScript compiler, not tests."
+
+review_checklist:
+  - item: "Run typecheck after TS changes"
+    example_comment: "Run `pnpm run typecheck` (or the touched artifact's `typecheck` script) and confirm it is clean before finishing."

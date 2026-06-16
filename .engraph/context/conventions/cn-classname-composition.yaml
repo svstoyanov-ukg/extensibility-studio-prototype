@@ -1,0 +1,36 @@
+id: cn-classname-composition
+name: "Use cn() for Tailwind Class Composition"
+type: convention
+sub_type: code-convention
+enforcement: recommended
+applies_to_modules:
+  - "artifacts/claude-design-builder/src/components"
+  - "artifacts/claude-design-builder/src/components/*"
+  - "artifacts/mockup-sandbox/src/components"
+  - "artifacts/mockup-sandbox/src/components/*"
+provenance: detected
+created: "2026-06-16"
+last_updated: "2026-06-16"
+
+description: |
+  Conditional and merged Tailwind class names are composed with the `cn()` helper
+  exported from `src/lib/utils.ts` (clsx + tailwind-merge). Both artifacts ship an
+  identical helper, and `cn` is among the most common imports across every component
+  module (components, sections, stages, ui, and the mockup _shared folders).
+
+  Do NOT hand-concatenate class strings (e.g. `className={`base ${active ? 'a' : 'b'}`}`)
+  or introduce a second class-merging dependency. Route conditional class logic
+  through `cn(...)`.
+
+examples:
+  - file: "artifacts/claude-design-builder/src/lib/utils.ts"
+    snippet: |
+      import { clsx, type ClassValue } from "clsx";
+      import { twMerge } from "tailwind-merge";
+      export function cn(...inputs: ClassValue[]) {
+        return twMerge(clsx(inputs));
+      }
+
+reference_files:
+  - "artifacts/claude-design-builder/src/lib/utils.ts"
+  - "artifacts/mockup-sandbox/src/lib/utils.ts"

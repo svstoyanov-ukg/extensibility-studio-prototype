@@ -1,0 +1,23 @@
+id: typescript-types-pascalcase
+name: "TypeScript Types & Interfaces Use PascalCase"
+type: convention
+sub_type: naming-convention
+enforcement: recommended
+applies_to_modules:
+  - "*"
+provenance: detected
+created: "2026-06-16"
+last_updated: "2026-06-16"
+
+description: |
+  All TypeScript type aliases and interfaces are declared in PascalCase.
+  This holds across the entire codebase with zero exceptions: 73 of 73 type
+  declarations are PascalCase (API client, design-builder components/data,
+  and the mockup _shared modules).
+
+  Do NOT use camelCase or snake_case for types/interfaces (e.g. `type pageRecord`
+  or `interface registry_asset`). Use `type PageRecord` / `interface RegistryAsset`.
+
+reference_files:
+  - "artifacts/claude-design-builder/src/data/mockData.ts"
+  - "artifacts/mockup-sandbox/src/components/mockups/pages-flow-redesign/_shared/BuilderContext.tsx"

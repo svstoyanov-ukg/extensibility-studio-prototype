@@ -1,0 +1,31 @@
+id: react-component-hook-naming
+name: "React Components PascalCase, Hooks camelCase use*"
+type: convention
+sub_type: naming-convention
+enforcement: recommended
+applies_to_modules:
+  - "artifacts/claude-design-builder/src/components"
+  - "artifacts/claude-design-builder/src/components/*"
+  - "artifacts/mockup-sandbox/src/components/mockups/*/_shared"
+provenance: detected
+created: "2026-06-16"
+last_updated: "2026-06-16"
+
+description: |
+  React component files and their exported component functions use PascalCase
+  (e.g. Shell.tsx -> function Shell, BuilderContext.tsx -> function BuilderProvider).
+  Custom hooks use camelCase with a `use` prefix (e.g. useBuilder, useHealthCheck).
+  Plain utility functions are also camelCase (e.g. cn, customFetch, setBaseUrl).
+
+  632 of 688 function declarations are PascalCase (the React components); the
+  camelCase exceptions are consistently hooks and utilities. When adding a
+  component, name both the file and the exported function in PascalCase; when
+  adding a hook, prefix it with `use` in camelCase.
+
+violations:
+  - "pageDetailView.tsx exporting `function pageDetailView()` (component must be PascalCase)"
+  - "A hook named `BuilderState` instead of `useBuilderState`"
+
+reference_files:
+  - "artifacts/claude-design-builder/src/components/Shell.tsx"
+  - "artifacts/claude-design-builder/src/components/BuilderContext.tsx"
