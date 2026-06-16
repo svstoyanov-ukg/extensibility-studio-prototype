@@ -47,3 +47,5 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+.engraph/codegraph/
+.engraph/context/index.yaml
