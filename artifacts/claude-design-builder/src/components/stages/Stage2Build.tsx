@@ -169,18 +169,30 @@ function ChatComposer({
     trigger?.type === "@" ? mentions : trigger?.type === "/" ? commands : [];
   const open = trigger != null && items.length > 0;
 
-  const refresh = () => {
-    const ta = taRef.current;
-    if (!ta) return;
-    const next = detectTrigger(ta.value, ta.selectionStart ?? 0);
-    setTrigger(next);
-    setActive(0);
-  };
-
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    onChange(e.target.value);
-    const next = detectTrigger(e.target.value, e.target.selectionStart ?? 0);
-    setTrigger(next);
+    const newValue = e.target.value;
+    const caret = e.target.selectionStart ?? newValue.length;
+    const prevValue = value;
+    onChange(newValue);
+
+    const det = detectTrigger(newValue, caret);
+    setTrigger((prev) => {
+      // Continue an open session only while the caret stays inside the same
+      // "/" or "@" token the session started from.
+      if (prev) {
+        return det && det.type === prev.type && det.start === prev.start ? det : null;
+      }
+      // Otherwise open a session ONLY when this edit just produced a bare "/" or
+      // "@" at the caret (empty query, caret right after the trigger char). Editing
+      // pre-filled prose like "@employees" or "approve / deny" yields a non-empty
+      // query, so the menu never reopens from "/" or "@" already in the text.
+      const justTypedTrigger =
+        newValue !== prevValue &&
+        det != null &&
+        det.query === "" &&
+        caret === det.start + 1;
+      return justTypedTrigger ? det : null;
+    });
     setActive(0);
   };
 
@@ -303,10 +315,11 @@ function ChatComposer({
         value={value}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
-        onClick={refresh}
+        onClick={() => setTrigger(null)}
         onBlur={() => setTrigger(null)}
         onKeyUp={(e) => {
-          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) refresh();
+          // Moving the caret should never reopen the menu — only dismiss it.
+          if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) setTrigger(null);
         }}
         placeholder="Ask for a change — try / for a template or @ to reference an artifact…"
         className="min-h-[64px] max-h-40 resize-none pr-12 text-sm focus-visible:ring-[#3AD7C5]"
