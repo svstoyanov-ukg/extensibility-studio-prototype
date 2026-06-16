@@ -278,10 +278,17 @@ export const AGENT_VS_WORKFLOW: {
   },
 };
 
-// Conflict detection: pairs of blocks that clash when selected together, with a
-// plain explanation and a one-click resolution.
+// Conflict detection: clashes between selected blocks, each with a plain
+// explanation and a one-click resolution. Three categories cover the mistakes
+// people actually make when composing a page:
+//   - duplicate: two blocks doing the same job / bringing in the same data
+//   - fighting:  two blocks competing to drive the same outcome
+//   - audience:  a block built for a different audience than the rest of the page
+export type ConflictCategory = "duplicate" | "fighting" | "audience";
+
 export type ConflictRule = {
-  ids: [string, string];
+  ids: string[];
+  category: ConflictCategory;
   title: string;
   explanation: string;
   resolution: string;
@@ -289,18 +296,33 @@ export type ConflictRule = {
   removeId: string;
 };
 
+// Explicit pairwise rules for duplicates and fights. Audience clashes are
+// derived from the whole selection (see detectConflicts) so they scale to any
+// combination of blocks rather than needing a hand-written pair for each.
 export const CONFLICT_RULES: ConflictRule[] = [
   {
     ids: ["people-persons-api", "pfds-person"],
+    category: "duplicate",
     title: "Two sources for employee details",
     explanation:
-      "Both of these bring in employee information from different systems, so names and fields can disagree on the page.",
-    resolution: "Keep Employee directory and remove PFDS Person.",
+      "Both bring in employee information from different systems, so names and fields can disagree on the page.",
+    resolution: "Keep the live Employee directory and drop the PFDS copy.",
     keepId: "people-persons-api",
     removeId: "pfds-person",
   },
   {
+    ids: ["timekeeping-api", "timecard-data-model"],
+    category: "duplicate",
+    title: "Two sources for worked hours",
+    explanation:
+      "Timekeeping (live) and the Timecard model both report hours worked, so the page can show two different numbers for the same person.",
+    resolution: "Keep the live Timekeeping connection and drop the static Timecard model.",
+    keepId: "timekeeping-api",
+    removeId: "timecard-data-model",
+  },
+  {
     ids: ["pto-approval-process", "scheduling-optimization-agent"],
+    category: "fighting",
     title: "Two things deciding what happens next",
     explanation:
       "An automation and an AI assistant would both try to drive the request after submit, which can lead to double actions.",
@@ -308,10 +330,85 @@ export const CONFLICT_RULES: ConflictRule[] = [
     keepId: "pto-approval-process",
     removeId: "scheduling-optimization-agent",
   },
+  {
+    ids: ["pto-notify-manager", "notification-trigger"],
+    category: "fighting",
+    title: "Two things sending the same alert",
+    explanation:
+      "Manager alerts and the platform Notification trigger would both fire when a request comes in, so managers get notified twice.",
+    resolution: "Keep Manager alerts and remove the duplicate platform notification.",
+    keepId: "pto-notify-manager",
+    removeId: "notification-trigger",
+  },
 ];
 
+// The broad audience each product area serves. Mixing audiences on one page is
+// the most common "this doesn't belong here" mistake, so we flag outliers.
+// Platform blocks are cross-cutting and intentionally omitted (never a mismatch).
+const AUDIENCE_GROUP: Record<string, string> = {
+  "Core HR": "employees, managers & HR",
+  "Time & Attendance": "employees, managers & HR",
+  Scheduling: "employees, managers & HR",
+  Compensation: "compensation admins",
+  Payroll: "payroll admins",
+  Benefits: "benefits admins",
+  "Workforce Management": "workforce planners",
+  "Talent Management": "talent teams",
+  "Learning & Development": "learning admins",
+};
+
+// Flags any selected block whose audience differs from the page's dominant
+// audience. Stays quiet until there's a clear majority plus at least one
+// outlier, so a small or mixed selection doesn't nag the user.
+function detectAudienceConflicts(
+  selectedIds: string[],
+  explicit: ConflictRule[]
+): ConflictRule[] {
+  const alreadyFlagged = new Set(explicit.map((r) => r.removeId));
+  const grouped = REGISTRY_ASSETS.filter((a) => selectedIds.includes(a.id))
+    .map((a) => ({ asset: a, group: AUDIENCE_GROUP[a.domain] }))
+    .filter((x): x is { asset: RegistryAsset; group: string } => Boolean(x.group));
+
+  if (grouped.length < 3) return [];
+
+  const counts: Record<string, number> = {};
+  for (const g of grouped) counts[g.group] = (counts[g.group] ?? 0) + 1;
+
+  const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const [dominantGroup, dominantCount] = ranked[0];
+  const runnerUpCount = ranked[1]?.[1] ?? 0;
+
+  // Require a CLEAR majority: the dominant audience must own more than half
+  // the page AND beat the runner-up outright. This keeps ties (2/2/2) and
+  // weak pluralities (2/1/1) quiet, and there must be ≥1 outlier to flag.
+  if (
+    dominantCount <= grouped.length / 2 ||
+    dominantCount === runnerUpCount ||
+    dominantCount === grouped.length
+  ) {
+    return [];
+  }
+
+  return grouped
+    .filter((g) => g.group !== dominantGroup && !alreadyFlagged.has(g.asset.id))
+    .map((g) => ({
+      ids: [g.asset.id],
+      category: "audience" as const,
+      title: `${plainName(g.asset)} is built for a different audience`,
+      explanation: `Most of this page is for ${dominantGroup}, but ${plainName(
+        g.asset
+      )} is meant for ${g.group}. Mixing audiences on one page makes it unclear who it's for.`,
+      resolution: `Remove it unless this page is also for ${g.group}.`,
+      keepId: "",
+      removeId: g.asset.id,
+    }));
+}
+
 export function detectConflicts(selectedIds: string[]): ConflictRule[] {
-  return CONFLICT_RULES.filter((r) => r.ids.every((id) => selectedIds.includes(id)));
+  const explicit = CONFLICT_RULES.filter((r) =>
+    r.ids.every((id) => selectedIds.includes(id))
+  );
+  return [...explicit, ...detectAudienceConflicts(selectedIds, explicit)];
 }
 
 // Short, plain one-liner the intent-first entry opens with.

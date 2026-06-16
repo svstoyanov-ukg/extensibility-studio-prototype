@@ -45,7 +45,10 @@ const TYPE_ICONS: Record<string, typeof Zap> = {
   "MCP Server": Server,
 };
 
-export function StageRegistry({ showContinue = true }: { showContinue?: boolean } = {}) {
+export function StageRegistry({
+  showContinue = true,
+  selectable = true,
+}: { showContinue?: boolean; selectable?: boolean } = {}) {
   const { setCurrentStage, selectedAssetIds, toggleAsset } = useBuilder();
 
   const [domainFilter, setDomainFilter] = useState("All Domains");
@@ -218,7 +221,7 @@ export function StageRegistry({ showContinue = true }: { showContinue?: boolean 
                   <RegistryRow
                     key={asset.id}
                     asset={asset}
-                    selectable={showContinue}
+                    selectable={selectable}
                     selected={selectedAssetIds.includes(asset.id)}
                     onToggle={() => toggleAsset(asset.id)}
                   />
@@ -236,7 +239,7 @@ export function StageRegistry({ showContinue = true }: { showContinue?: boolean 
                   <RegistryCard
                     key={asset.id}
                     asset={asset}
-                    selectable={showContinue}
+                    selectable={selectable}
                     selected={selectedAssetIds.includes(asset.id)}
                     onToggle={() => toggleAsset(asset.id)}
                   />

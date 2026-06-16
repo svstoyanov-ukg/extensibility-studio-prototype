@@ -1,4 +1,6 @@
+import { useEffect, useRef } from "react";
 import { useBuilder } from "./BuilderContext";
+import { useToast } from "@/hooks/use-toast";
 import { useNavigation } from "./NavigationContext";
 import { useLearning } from "./LearningContext";
 import { StageRenderer } from "./StageRenderer";
@@ -437,11 +439,31 @@ function FooterActionBar() {
 /* Workspace                                                           */
 /* ------------------------------------------------------------------ */
 
+// Surfaces an immediate, non-blocking toast the moment a newly added block
+// introduces a conflict — so adding a clashing block never fails silently.
+function ConflictToast() {
+  const { conflicts } = useBuilder();
+  const { toast } = useToast();
+  const seen = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const fresh = conflicts.filter((c) => !seen.current.has(c.ids.join("+")));
+    if (fresh.length > 0) {
+      const c = fresh[0];
+      toast({ title: c.title, description: c.resolution });
+    }
+    seen.current = new Set(conflicts.map((c) => c.ids.join("+")));
+  }, [conflicts, toast]);
+
+  return null;
+}
+
 export function BuilderWorkspace() {
   const { currentStage } = useBuilder();
 
   return (
     <>
+      <ConflictToast />
       <ProgressRail />
 
       <div className="flex-1 flex overflow-hidden min-h-0">

@@ -17,6 +17,10 @@ export type ChatMessage = {
   content: string;
 };
 
+// How the user chose to start the page: describe it in plain language (default),
+// pick from recommended building blocks, or build it from scratch themselves.
+export type BuildMode = "describe" | "blocks" | "scratch";
+
 function seedMessages(prompt: string): ChatMessage[] {
   return [
     {
@@ -115,6 +119,15 @@ export type BuilderState = {
 
   currentStage: number;
   setCurrentStage: (stage: number) => void;
+
+  // Entry path chosen on the setup stage (describe / blocks / scratch)
+  buildMode: BuildMode;
+  setBuildMode: (mode: BuildMode) => void;
+
+  // Library dialog used to add/remove blocks while composing (stage 2)
+  libraryOpen: boolean;
+  openLibrary: () => void;
+  closeLibrary: () => void;
 
   // Intent-first entry: a short, plain-language goal for the page
   goal: string;
@@ -264,6 +277,8 @@ const SEED_PAGE_DEPLOYMENTS: PageDeployment[] = [
 export function BuilderProvider({ children }: { children: ReactNode }) {
   const [builderOpen, setBuilderOpen] = useState(false);
   const [currentStage, setCurrentStageRaw] = useState(1);
+  const [buildMode, setBuildMode] = useState<BuildMode>("describe");
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [goal, setGoal] = useState(DEFAULT_GOAL);
   const [draftSaving, setDraftSaving] = useState(false);
   const [draftSavedAgo, setDraftSavedAgo] = useState("2m ago");
@@ -336,6 +351,8 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
 
   const reset = () => {
     setCurrentStageRaw(1);
+    setBuildMode("describe");
+    setLibraryOpen(false);
     setGoal(DEFAULT_GOAL);
     setDraftSaving(false);
     setDraftSavedAgo("2m ago");
@@ -476,6 +493,11 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
         closeBuilder,
         currentStage,
         setCurrentStage,
+        buildMode,
+        setBuildMode,
+        libraryOpen,
+        openLibrary: () => setLibraryOpen(true),
+        closeLibrary: () => setLibraryOpen(false),
         goal,
         setGoal,
         draftSaving,

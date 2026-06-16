@@ -25,9 +25,13 @@ import {
   Shield,
   Check,
   Clock,
+  Plus,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SubmitFlowExplainer } from "./SubmitFlowExplainer";
+import { StageRegistry } from "./StageRegistry";
+import { ConflictBanner } from "./ConflictBanner";
 import { DEFAULT_SUBMIT_FLOW } from "./pagesData";
 
 type PreviewRole = "employee" | "manager" | "admin";
@@ -45,7 +49,41 @@ export function Stage2Build() {
     <div className="h-full flex min-h-0 bg-slate-50">
       <ConversationPanel />
       <PreviewPanel />
+      <LibraryDialog />
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Add/manage blocks while composing                                  */
+/* ------------------------------------------------------------------ */
+
+function LibraryDialog() {
+  const { libraryOpen, closeLibrary, selectedAssetIds } = useBuilder();
+  return (
+    <Dialog open={libraryOpen} onOpenChange={(v) => !v && closeLibrary()}>
+      <DialogContent className="max-w-5xl w-[92vw] h-[88vh] p-0 overflow-hidden flex flex-col gap-0">
+        <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-slate-200 bg-white shrink-0">
+          <div>
+            <span className="text-sm font-semibold text-slate-900">
+              Add building blocks
+            </span>
+            <p className="text-xs text-slate-500">
+              {selectedAssetIds.length} in this page · changes apply live
+            </p>
+          </div>
+          <Button onClick={closeLibrary} className="bg-[#005151] hover:bg-[#003d3d]">
+            Done
+          </Button>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto p-5 bg-slate-50/40">
+          <ConflictBanner />
+          <div className="mt-4">
+            <StageRegistry showContinue={false} />
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -54,7 +92,8 @@ export function Stage2Build() {
 /* ------------------------------------------------------------------ */
 
 function ConversationPanel() {
-  const { messages, sendMessage, selectedAssets, openDetail } = useBuilder();
+  const { messages, sendMessage, selectedAssets, openDetail, toggleAsset, openLibrary } =
+    useBuilder();
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -82,26 +121,52 @@ function ConversationPanel() {
         </div>
       </div>
 
-      {/* Context chips: what the assistant can "see" while it builds */}
-      {selectedAssets.length > 0 && (
-        <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/60 shrink-0">
-          <p className="text-[11px] font-medium text-slate-400 mb-1.5 flex items-center gap-1">
-            <Paperclip className="w-3 h-3" /> Working with these building blocks
+      {/* Context chips: what the assistant can "see" while it builds.
+          Always shown so blocks can be added/removed at any point. */}
+      <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/60 shrink-0">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <p className="text-[11px] font-medium text-slate-400 flex items-center gap-1">
+            <Paperclip className="w-3 h-3" /> Building blocks in this page
           </p>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={openLibrary}
+            className="h-7 px-2 text-[11px] border-[#005151]/30 text-[#005151] hover:bg-[#005151]/5"
+          >
+            <Plus className="w-3.5 h-3.5 mr-1" /> Add blocks
+          </Button>
+        </div>
+        {selectedAssets.length === 0 ? (
+          <p className="text-[11px] text-slate-400">
+            None yet — add blocks to give the assistant more to work with.
+          </p>
+        ) : (
           <div className="flex flex-wrap gap-1.5">
             {selectedAssets.map((asset) => (
-              <button
+              <span
                 key={asset.id}
-                onClick={() => openDetail(asset.id)}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:border-[#005151]/40 hover:text-[#005151] transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white pl-2 pr-1 py-0.5 text-[11px] font-medium text-slate-600"
               >
-                <span className="text-[#005151]">@</span>
-                {plainName(asset)}
-              </button>
+                <button
+                  onClick={() => openDetail(asset.id)}
+                  className="inline-flex items-center gap-1 hover:text-[#005151] transition-colors"
+                >
+                  <span className="text-[#005151]">@</span>
+                  {plainName(asset)}
+                </button>
+                <button
+                  onClick={() => toggleAsset(asset.id)}
+                  aria-label={`Remove ${plainName(asset)}`}
+                  className="text-slate-300 hover:text-red-600 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4 min-h-0">
         {messages.map((m) => (
