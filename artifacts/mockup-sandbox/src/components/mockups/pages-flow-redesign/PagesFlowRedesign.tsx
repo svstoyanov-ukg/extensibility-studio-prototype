@@ -2,6 +2,7 @@ import { BuilderProvider, useBuilder } from "./_shared/BuilderContext";
 import { NavigationProvider } from "./_shared/NavigationContext";
 import { Header, BuilderWorkspace } from "./_shared/BuilderShell";
 import { PagesScreen } from "./_shared/PagesScreen";
+import { AssetDetailDrawer } from "./_shared/AssetDetailDrawer";
 import { Toaster } from "@/components/ui/toaster";
 
 function FlowInner() {
@@ -21,6 +22,7 @@ function FlowInner() {
           </main>
         )}
       </div>
+      <AssetDetailDrawer />
       <Toaster />
     </div>
   );

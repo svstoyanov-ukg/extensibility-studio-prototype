@@ -1,5 +1,15 @@
 import { createContext, useContext, useState, useRef, ReactNode } from "react";
-import { MOCK_DATA, REGISTRY_ASSETS, RegistryAsset, LabelConfig, DEFAULT_GOAL } from "./mockData";
+import {
+  MOCK_DATA,
+  REGISTRY_ASSETS,
+  RegistryAsset,
+  LabelConfig,
+  DEFAULT_GOAL,
+  needsConnection,
+  DEFAULT_DISCONNECTED_IDS,
+  detectConflicts,
+  ConflictRule,
+} from "./mockData";
 
 export type ChatMessage = {
   id: string;
@@ -135,6 +145,19 @@ export type BuilderState = {
   clearSelectedAssets: () => void;
   selectedAssets: RegistryAsset[];
 
+  // Comprehension - connection state (which live-system blocks are wired up)
+  connectedAssetIds: string[];
+  connectAsset: (id: string) => void;
+  isConnected: (id: string) => boolean;
+
+  // Comprehension - detail drawer ("what does this actually do?")
+  detailAssetId: string | null;
+  openDetail: (id: string) => void;
+  closeDetail: () => void;
+
+  // Comprehension - conflicts derived from the current selection
+  conflicts: ConflictRule[];
+
   // Step 2 - Prompt
   prompt: string;
   setPrompt: (p: string) => void;
@@ -248,6 +271,12 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
   const [pageDeployments, setPageDeployments] = useState<PageDeployment[]>(SEED_PAGE_DEPLOYMENTS);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(DEFAULT_SELECTED_ASSET_IDS);
+  const [connectedAssetIds, setConnectedAssetIds] = useState<string[]>(() =>
+    REGISTRY_ASSETS.filter(
+      (a) => needsConnection(a) && !DEFAULT_DISCONNECTED_IDS.includes(a.id)
+    ).map((a) => a.id)
+  );
+  const [detailAssetId, setDetailAssetId] = useState<string | null>(null);
   const [prompt, setPrompt] = useState(MOCK_DATA.prompt);
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => seedMessages(MOCK_DATA.prompt));
@@ -296,12 +325,27 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
 
   const selectedAssets = REGISTRY_ASSETS.filter((a) => selectedAssetIds.includes(a.id));
 
+  const connectAsset = (id: string) =>
+    setConnectedAssetIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  const isConnected = (id: string) => connectedAssetIds.includes(id);
+
+  const openDetail = (id: string) => setDetailAssetId(id);
+  const closeDetail = () => setDetailAssetId(null);
+
+  const conflicts = detectConflicts(selectedAssetIds);
+
   const reset = () => {
     setCurrentStageRaw(1);
     setGoal(DEFAULT_GOAL);
     setDraftSaving(false);
     setDraftSavedAgo("2m ago");
     setSelectedAssetIds(DEFAULT_SELECTED_ASSET_IDS);
+    setConnectedAssetIds(
+      REGISTRY_ASSETS.filter(
+        (a) => needsConnection(a) && !DEFAULT_DISCONNECTED_IDS.includes(a.id)
+      ).map((a) => a.id)
+    );
+    setDetailAssetId(null);
     setPrompt(MOCK_DATA.prompt);
     setMessages(seedMessages(MOCK_DATA.prompt));
     setColors(MOCK_DATA.refine.defaultColors);
@@ -451,6 +495,13 @@ export function BuilderProvider({ children }: { children: ReactNode }) {
         toggleAsset,
         clearSelectedAssets,
         selectedAssets,
+        connectedAssetIds,
+        connectAsset,
+        isConnected,
+        detailAssetId,
+        openDetail,
+        closeDetail,
+        conflicts,
         prompt,
         setPrompt,
         messages,

@@ -107,6 +107,213 @@ export function plainBlurb(asset: RegistryAsset): string {
   return PLAIN_LABELS[asset.id]?.blurb ?? asset.description;
 }
 
+// ---------------------------------------------------------------------------
+// Redesign · Comprehension layer (Phase 2)
+// Provenance, connection state, plain-language logic previews, the
+// agents-vs-automations explainer, and conflict detection.
+// ---------------------------------------------------------------------------
+
+// Provenance: which UKG product + module a building block comes from. Answers
+// the user's "where does this come from?" question in plain product terms.
+const DOMAIN_PRODUCT: Record<string, string> = {
+  "Core HR": "UKG Pro",
+  Compensation: "UKG Pro",
+  Payroll: "UKG Pro",
+  Benefits: "UKG Pro",
+  "Talent Management": "UKG Pro",
+  "Learning & Development": "UKG Pro Learning",
+  "Time & Attendance": "UKG Pro WFM",
+  Scheduling: "UKG Pro WFM",
+  "Workforce Management": "UKG Pro WFM",
+  Platform: "UKG Platform",
+};
+
+export function assetSource(asset: RegistryAsset): { product: string; module: string } {
+  return {
+    product: DOMAIN_PRODUCT[asset.domain] ?? "UKG Platform",
+    module: asset.domain,
+  };
+}
+
+// Only blocks that reach into a live system have a connection state. Data,
+// rules, and automations are built in and always available.
+export function needsConnection(asset: RegistryAsset): boolean {
+  return asset.type === "API" || asset.type === "MCP Server";
+}
+
+// Timekeeping starts disconnected so the "Connect" affordance is visible on a
+// recommended block out of the box.
+export const DEFAULT_DISCONNECTED_IDS = ["timekeeping-api"];
+
+// Plain-language "what this actually does" logic, visualised per type.
+export type LogicSpec =
+  | { kind: "workflow"; summary: string; steps: { title: string; detail: string }[] }
+  | { kind: "rule"; summary: string; conditions: { when: string; then: string }[] }
+  | { kind: "agent"; summary: string; capabilities: string[] }
+  | { kind: "data"; summary: string; fields: { name: string; desc: string }[] }
+  | { kind: "connection"; summary: string; provides: string[] }
+  | { kind: "event"; summary: string; triggersWhen: string; then: string[] };
+
+export const ASSET_LOGIC: Record<string, LogicSpec> = {
+  "pto-request": {
+    kind: "data",
+    summary: "One record per time-off request your team submits.",
+    fields: [
+      { name: "Employee", desc: "Who is requesting time off" },
+      { name: "Dates", desc: "The start and end of the request" },
+      { name: "Leave type", desc: "Vacation, sick, personal, and so on" },
+      { name: "Days", desc: "How many days the request covers" },
+      { name: "Status", desc: "Pending, approved, or denied" },
+    ],
+  },
+  "pto-balance": {
+    kind: "data",
+    summary: "How many days each person has, kept per accrual period.",
+    fields: [
+      { name: "Employee", desc: "Who the balance belongs to" },
+      { name: "Accrued", desc: "Days earned so far" },
+      { name: "Used", desc: "Days already taken" },
+      { name: "Remaining", desc: "Days still available" },
+    ],
+  },
+  "validate-pto-request": {
+    kind: "rule",
+    summary: "Checks every request before it's allowed through.",
+    conditions: [
+      { when: "Requested days are more than the balance", then: "Block it and explain why" },
+      { when: "Dates overlap a request already in flight", then: "Flag it for the employee to fix" },
+      { when: "Everything is within policy", then: "Let the request continue" },
+    ],
+  },
+  "get-allowed-pto-types": {
+    kind: "rule",
+    summary: "Decides which leave types a person is allowed to pick.",
+    conditions: [
+      { when: "The employee's location has a policy", then: "Show only the leave types it allows" },
+      { when: "A leave type isn't offered there", then: "Hide it from the dropdown" },
+    ],
+  },
+  "people-persons-api": {
+    kind: "connection",
+    summary: "Live employee details, straight from Core HR.",
+    provides: ["Names and job titles", "Who each person reports to", "Work location"],
+  },
+  "timekeeping-api": {
+    kind: "connection",
+    summary: "Live punches and worked hours, straight from Timekeeping.",
+    provides: ["Clock in and out times", "Worked and scheduled hours", "Attendance exceptions"],
+  },
+  "pto-approval-process": {
+    kind: "workflow",
+    summary: "What happens after someone hits submit.",
+    steps: [
+      { title: "Request comes in", detail: "An employee submits a time-off request." },
+      { title: "Find the approver", detail: "Look up the employee's manager." },
+      { title: "Manager reviews", detail: "Manager approves or denies, with a comment." },
+      { title: "Update the request", detail: "Set the status and let the employee know." },
+    ],
+  },
+  "pto-notify-manager": {
+    kind: "workflow",
+    summary: "Lets the manager know a request is waiting.",
+    steps: [
+      { title: "Request comes in", detail: "A new request is submitted." },
+      { title: "Build the alert", detail: "Pull together the employee, dates, and type." },
+      { title: "Notify the manager", detail: "Send it to the manager's inbox." },
+    ],
+  },
+};
+
+// Falls back to a sensible per-type shape when a block has no hand-written
+// logic, so every entry shows something meaningful in the detail drawer.
+export function assetLogic(asset: RegistryAsset): LogicSpec {
+  const explicit = ASSET_LOGIC[asset.id];
+  if (explicit) return explicit;
+  const summary = plainBlurb(asset);
+  switch (asset.type) {
+    case "Workflow":
+      return {
+        kind: "workflow",
+        summary,
+        steps: [
+          { title: "Starts", detail: "Runs when the step before it finishes." },
+          { title: "Does its work", detail: asset.description },
+          { title: "Hands off", detail: "Passes the result to the next step." },
+        ],
+      };
+    case "Rule":
+      return { kind: "rule", summary, conditions: [{ when: "The rule runs", then: asset.description }] };
+    case "AI Agent":
+      return { kind: "agent", summary, capabilities: [asset.description] };
+    case "Data Model":
+      return { kind: "data", summary, fields: [{ name: "Record", desc: asset.description }] };
+    case "API":
+    case "MCP Server":
+      return { kind: "connection", summary, provides: [asset.description] };
+    case "Trigger":
+    case "Action":
+      return {
+        kind: "event",
+        summary,
+        triggersWhen: asset.description,
+        then: ["Kicks off the steps wired to it."],
+      };
+    default:
+      return { kind: "rule", summary, conditions: [{ when: "Used", then: asset.description }] };
+  }
+}
+
+// Short explainer that disambiguates the two most-confused block types.
+export const AGENT_VS_WORKFLOW: {
+  workflow: { title: string; body: string };
+  agent: { title: string; body: string };
+} = {
+  workflow: {
+    title: "Automation",
+    body: "Runs the same fixed steps in order, every time. Best for predictable processes — like routing an approval.",
+  },
+  agent: {
+    title: "AI assistant",
+    body: "Uses AI to decide what to do based on the situation. Best for open-ended help — like answering questions or drafting updates.",
+  },
+};
+
+// Conflict detection: pairs of blocks that clash when selected together, with a
+// plain explanation and a one-click resolution.
+export type ConflictRule = {
+  ids: [string, string];
+  title: string;
+  explanation: string;
+  resolution: string;
+  keepId: string;
+  removeId: string;
+};
+
+export const CONFLICT_RULES: ConflictRule[] = [
+  {
+    ids: ["people-persons-api", "pfds-person"],
+    title: "Two sources for employee details",
+    explanation:
+      "Both of these bring in employee information from different systems, so names and fields can disagree on the page.",
+    resolution: "Keep Employee directory and remove PFDS Person.",
+    keepId: "people-persons-api",
+    removeId: "pfds-person",
+  },
+  {
+    ids: ["pto-approval-process", "scheduling-optimization-agent"],
+    title: "Two things deciding what happens next",
+    explanation:
+      "An automation and an AI assistant would both try to drive the request after submit, which can lead to double actions.",
+    resolution: "Keep Approval routing (automation) and remove the AI assistant.",
+    keepId: "pto-approval-process",
+    removeId: "scheduling-optimization-agent",
+  },
+];
+
+export function detectConflicts(selectedIds: string[]): ConflictRule[] {
+  return CONFLICT_RULES.filter((r) => r.ids.every((id) => selectedIds.includes(id)));
+}
+
 // Short, plain one-liner the intent-first entry opens with.
 export const DEFAULT_GOAL =
   "A time-off request page for employees, managers, and HR.";

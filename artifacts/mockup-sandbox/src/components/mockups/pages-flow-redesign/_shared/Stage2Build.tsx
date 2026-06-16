@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, useMemo } from "react";
 import { useBuilder } from "./BuilderContext";
-import { MOCK_DATA, FONT_OPTIONS, LabelConfig } from "./mockData";
+import { MOCK_DATA, FONT_OPTIONS, LabelConfig, plainName } from "./mockData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +9,7 @@ import { Slider } from "@/components/ui/slider";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   Send,
   Sparkles,
@@ -17,8 +18,23 @@ import {
   Code2,
   RotateCcw,
   MonitorSmartphone,
+  Paperclip,
+  Maximize2,
+  User,
+  Users,
+  Shield,
+  Check,
+  Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+type PreviewRole = "employee" | "manager" | "admin";
+
+const PREVIEW_ROLES: { id: PreviewRole; label: string; icon: typeof User }[] = [
+  { id: "employee", label: "Employee", icon: User },
+  { id: "manager", label: "Manager", icon: Users },
+  { id: "admin", label: "Admin", icon: Shield },
+];
 
 type LabelKey = "ptoBalance" | "ptoType" | "submitButton";
 
@@ -36,7 +52,7 @@ export function Stage2Build() {
 /* ------------------------------------------------------------------ */
 
 function ConversationPanel() {
-  const { messages, sendMessage } = useBuilder();
+  const { messages, sendMessage, selectedAssets, openDetail } = useBuilder();
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -63,6 +79,27 @@ function ConversationPanel() {
           </div>
         </div>
       </div>
+
+      {/* Context chips: what the assistant can "see" while it builds */}
+      {selectedAssets.length > 0 && (
+        <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50/60 shrink-0">
+          <p className="text-[11px] font-medium text-slate-400 mb-1.5 flex items-center gap-1">
+            <Paperclip className="w-3 h-3" /> Working with these building blocks
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {selectedAssets.map((asset) => (
+              <button
+                key={asset.id}
+                onClick={() => openDetail(asset.id)}
+                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:border-[#005151]/40 hover:text-[#005151] transition-colors"
+              >
+                <span className="text-[#005151]">@</span>
+                {plainName(asset)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4 min-h-0">
         {messages.map((m) => (
@@ -125,6 +162,8 @@ function MessageBubble({ role, content }: { role: "user" | "assistant"; content:
 
 function PreviewPanel() {
   const [tab, setTab] = useState("preview");
+  const [role, setRole] = useState<PreviewRole>("employee");
+  const [fullscreen, setFullscreen] = useState(false);
 
   return (
     <div className="flex-1 flex flex-col min-h-0 min-w-0">
@@ -139,88 +178,266 @@ function PreviewPanel() {
             </TabsTrigger>
           </TabsList>
 
-          <span className="text-xs text-slate-400 hidden sm:block">
-            Changes save automatically
-          </span>
+          {tab === "preview" && (
+            <div className="flex items-center gap-3">
+              <RoleSwitcher role={role} onChange={setRole} />
+              <button
+                onClick={() => setFullscreen(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#005151] transition-colors"
+              >
+                <Maximize2 className="w-4 h-4" /> Fullscreen
+              </button>
+            </div>
+          )}
         </div>
 
         <TabsContent value="preview" className="flex-1 min-h-0 m-0 overflow-y-auto">
-          <PreviewCanvas />
+          <PreviewCanvas role={role} />
         </TabsContent>
         <TabsContent value="assets" className="flex-1 min-h-0 m-0 overflow-hidden">
           <AssetsViewer />
         </TabsContent>
       </Tabs>
+
+      {/* Fullscreen preview */}
+      <Dialog open={fullscreen} onOpenChange={setFullscreen}>
+        <DialogContent className="max-w-5xl w-[92vw] h-[88vh] p-0 overflow-hidden flex flex-col gap-0">
+          <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-slate-200 bg-white shrink-0">
+            <span className="text-sm font-semibold text-slate-900">Live preview</span>
+            <RoleSwitcher role={role} onChange={setRole} />
+          </div>
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            <PreviewCanvas role={role} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
 
-function PreviewCanvas() {
-  const { colors, labels } = useBuilder();
+function RoleSwitcher({
+  role,
+  onChange,
+}: {
+  role: PreviewRole;
+  onChange: (r: PreviewRole) => void;
+}) {
+  return (
+    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+      {PREVIEW_ROLES.map((r) => {
+        const active = r.id === role;
+        const Icon = r.icon;
+        return (
+          <button
+            key={r.id}
+            onClick={() => onChange(r.id)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+              active
+                ? "bg-white text-[#005151] shadow-sm"
+                : "text-slate-500 hover:text-slate-700"
+            )}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            {r.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
+function PreviewCanvas({ role }: { role: PreviewRole }) {
+  const roleMeta = PREVIEW_ROLES.find((r) => r.id === role)!;
   return (
     <div className="min-h-full bg-slate-100 p-8 flex flex-col items-center">
       <div className="mb-4 flex items-center gap-2 text-xs font-medium text-slate-500">
         <MonitorSmartphone className="w-4 h-4" />
-        Employee view · click any label to edit
+        {roleMeta.label} view
+        {role === "employee" && " · click any label to edit"}
+      </div>
+      {role === "employee" && <EmployeePreview />}
+      {role === "manager" && <ManagerPreview />}
+      {role === "admin" && <AdminPreview />}
+    </div>
+  );
+}
+
+function EmployeePreview() {
+  const { colors } = useBuilder();
+
+  return (
+    <div
+      className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden"
+      style={{ padding: "28px" }}
+    >
+      {/* App header bar */}
+      <div className="flex items-center justify-between mb-5">
+        <EditableLabel labelKey="ptoBalance" as="h3" className="font-bold" />
+        <span
+          className="text-[11px] font-semibold px-2 py-1 rounded-full"
+          style={{ backgroundColor: "#E5FF1E", color: "#0F2E2E" }}
+        >
+          UKG
+        </span>
       </div>
 
-      <div
-        className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden"
-        style={{ padding: "28px" }}
-      >
-        {/* App header bar */}
-        <div className="flex items-center justify-between mb-5">
-          <EditableLabel labelKey="ptoBalance" as="h3" className="font-bold" />
-          <span
-            className="text-[11px] font-semibold px-2 py-1 rounded-full"
-            style={{ backgroundColor: "#E5FF1E", color: "#0F2E2E" }}
-          >
-            UKG
-          </span>
+      {/* Balance summary */}
+      <div className="rounded-xl p-4 mb-6 border flex items-center justify-between" style={{ borderColor: "#E2E8F0", backgroundColor: "#F8FAFC" }}>
+        <div>
+          <div className="text-xs text-slate-500">Remaining</div>
+          <div className="text-3xl font-bold" style={{ color: colors.success }}>
+            12 <span className="text-sm font-normal text-slate-400">days</span>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-xs text-slate-500">Total</div>
+          <div className="text-xl font-medium text-slate-700">
+            20 <span className="text-xs font-normal text-slate-400">days</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Form */}
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <EditableLabel labelKey="ptoType" as="div" className="font-medium" />
+          <Select defaultValue="vacation">
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="vacation">Vacation</SelectItem>
+              <SelectItem value="sick">Sick Leave</SelectItem>
+              <SelectItem value="personal">Personal</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
-        {/* Balance summary */}
-        <div className="rounded-xl p-4 mb-6 border flex items-center justify-between" style={{ borderColor: "#E2E8F0", backgroundColor: "#F8FAFC" }}>
-          <div>
-            <div className="text-xs text-slate-500">Remaining</div>
-            <div className="text-3xl font-bold" style={{ color: colors.success }}>
-              12 <span className="text-sm font-normal text-slate-400">days</span>
+        <div className="space-y-1.5">
+          <Label className="text-sm font-medium text-slate-700">Dates</Label>
+          <Input type="text" placeholder="Select dates…" />
+        </div>
+
+        <div className="pt-2">
+          <EditableLabel labelKey="submitButton" asButton />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const PENDING_REQUESTS = [
+  { name: "Maria Alvarez", type: "Vacation", dates: "Jun 22 – Jun 26", days: 5 },
+  { name: "James Chen", type: "Sick Leave", dates: "Jun 18", days: 1 },
+  { name: "Priya Nair", type: "Personal", dates: "Jun 30 – Jul 1", days: 2 },
+];
+
+function ManagerPreview() {
+  return (
+    <div className="w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+        <div>
+          <h3 className="font-bold text-slate-900">Requests to approve</h3>
+          <p className="text-xs text-slate-500">Routed to you as the manager</p>
+        </div>
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-1 rounded-full">
+          <Clock className="w-3.5 h-3.5" /> {PENDING_REQUESTS.length} pending
+        </span>
+      </div>
+      <div className="divide-y divide-slate-100">
+        {PENDING_REQUESTS.map((r) => (
+          <div key={r.name} className="flex items-center justify-between gap-3 px-5 py-3">
+            <div className="min-w-0">
+              <div className="text-sm font-medium text-slate-900">{r.name}</div>
+              <div className="text-xs text-slate-500">
+                {r.type} · {r.dates} · {r.days} {r.days === 1 ? "day" : "days"}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button size="sm" variant="outline" className="h-8 border-slate-200 text-slate-600">
+                Deny
+              </Button>
+              <Button size="sm" className="h-8 bg-[#005151] hover:bg-[#003d3d]">
+                <Check className="w-4 h-4 mr-1" /> Approve
+              </Button>
             </div>
           </div>
-          <div className="text-right">
-            <div className="text-xs text-slate-500">Total</div>
-            <div className="text-xl font-medium text-slate-700">
-              20 <span className="text-xs font-normal text-slate-400">days</span>
-            </div>
-          </div>
-        </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-        {/* Form */}
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <EditableLabel labelKey="ptoType" as="div" className="font-medium" />
-            <Select defaultValue="vacation">
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="vacation">Vacation</SelectItem>
-                <SelectItem value="sick">Sick Leave</SelectItem>
-                <SelectItem value="personal">Personal</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+const ADMIN_ROWS = [
+  { name: "Maria Alvarez", type: "Vacation", status: "Pending", policy: "Within policy" },
+  { name: "James Chen", type: "Sick Leave", status: "Approved", policy: "Within policy" },
+  { name: "Priya Nair", type: "Personal", status: "Pending", policy: "Over balance" },
+  { name: "Tom Becker", type: "Vacation", status: "Approved", policy: "Within policy" },
+];
 
-          <div className="space-y-1.5">
-            <Label className="text-sm font-medium text-slate-700">Dates</Label>
-            <Input type="text" placeholder="Select dates…" />
-          </div>
+function AdminPreview() {
+  return (
+    <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100">
+        <h3 className="font-bold text-slate-900">All time-off requests</h3>
+        <p className="text-xs text-slate-500">Org-wide view with policy compliance</p>
+      </div>
+      <div className="grid grid-cols-3 gap-3 px-5 py-4 border-b border-slate-100 bg-slate-50/60">
+        <Stat label="Total requests" value="128" />
+        <Stat label="Awaiting approval" value="14" />
+        <Stat label="Policy exceptions" value="3" tone="warn" />
+      </div>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-[11px] uppercase tracking-wider text-slate-400">
+            <th className="text-left font-semibold px-5 py-2">Employee</th>
+            <th className="text-left font-semibold px-2 py-2">Type</th>
+            <th className="text-left font-semibold px-2 py-2">Status</th>
+            <th className="text-left font-semibold px-2 py-2">Policy</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ADMIN_ROWS.map((row) => (
+            <tr key={row.name} className="border-t border-slate-100">
+              <td className="px-5 py-2.5 font-medium text-slate-800">{row.name}</td>
+              <td className="px-2 py-2.5 text-slate-600">{row.type}</td>
+              <td className="px-2 py-2.5">
+                <span
+                  className={cn(
+                    "text-[11px] font-medium px-2 py-0.5 rounded-full",
+                    row.status === "Approved"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-slate-100 text-slate-600"
+                  )}
+                >
+                  {row.status}
+                </span>
+              </td>
+              <td className="px-2 py-2.5">
+                <span
+                  className={cn(
+                    "text-[11px] font-medium",
+                    row.policy === "Within policy" ? "text-slate-500" : "text-amber-600"
+                  )}
+                >
+                  {row.policy}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
-          <div className="pt-2">
-            <EditableLabel labelKey="submitButton" asButton />
-          </div>
-        </div>
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "warn" }) {
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
+      <div className="text-[11px] text-slate-500">{label}</div>
+      <div className={cn("text-xl font-bold", tone === "warn" ? "text-amber-600" : "text-slate-900")}>
+        {value}
       </div>
     </div>
   );

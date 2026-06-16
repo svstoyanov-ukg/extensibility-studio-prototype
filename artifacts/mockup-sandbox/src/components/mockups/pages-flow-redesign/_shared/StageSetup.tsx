@@ -9,9 +9,12 @@ import {
   TYPE_PLAIN,
   GOAL_EXAMPLES,
   RegistryAsset,
+  assetSource,
+  needsConnection,
 } from "./mockData";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   Sparkles,
@@ -22,7 +25,11 @@ import {
   ChevronDown,
   Library,
   Check,
+  Info,
+  Building2,
 } from "lucide-react";
+
+import { ConflictBanner } from "./ConflictBanner";
 
 const GROUP_ICONS: Record<BlockGroupKind, typeof Database> = {
   data: Database,
@@ -98,6 +105,9 @@ export function StageSetup() {
           ))}
         </div>
       </div>
+
+      {/* Conflict warnings (only render when the selection clashes) */}
+      <ConflictBanner />
 
       {/* Recommended building blocks */}
       <div className="space-y-4">
@@ -189,9 +199,13 @@ export function StageSetup() {
 }
 
 function BlockRow({ asset }: { asset: RegistryAsset }) {
-  const { selectedAssetIds, toggleAsset } = useBuilder();
+  const { selectedAssetIds, toggleAsset, openDetail, isConnected, connectAsset } =
+    useBuilder();
   const selected = selectedAssetIds.includes(asset.id);
   const plain = PLAIN_LABELS[asset.id];
+  const source = assetSource(asset);
+  const requiresConnection = needsConnection(asset);
+  const connected = isConnected(asset.id);
 
   return (
     <div
@@ -200,7 +214,7 @@ function BlockRow({ asset }: { asset: RegistryAsset }) {
       onClick={() => toggleAsset(asset.id)}
       onKeyDown={(e) => {
         // Only handle keys that land on the row itself, so keyboard
-        // activation of the inner checkbox doesn't toggle twice.
+        // activation of the inner controls doesn't toggle twice.
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -219,14 +233,48 @@ function BlockRow({ asset }: { asset: RegistryAsset }) {
         className="mt-0.5"
       />
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-medium text-slate-900 leading-tight">
-          {plain?.plain ?? asset.name}
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-slate-900 leading-tight">
+            {plain?.plain ?? asset.name}
+          </span>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              openDetail(asset.id);
+            }}
+            className="text-slate-300 hover:text-[#005151] transition-colors shrink-0"
+            aria-label={`Details about ${plain?.plain ?? asset.name}`}
+          >
+            <Info className="w-3.5 h-3.5" />
+          </button>
         </div>
         <div className="text-xs text-slate-500 leading-snug mt-0.5">
           {plain?.blurb ?? asset.description}
         </div>
-        <div className="text-[11px] text-slate-400 mt-1">
-          {TYPE_PLAIN[asset.type]} · {asset.name}
+        {/* Provenance + connection */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5">
+          <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+            <Building2 className="w-3 h-3" />
+            {source.product} · {source.module}
+          </span>
+          {requiresConnection &&
+            (connected ? (
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600">
+                <Check className="w-3 h-3" /> Connected
+              </span>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  connectAsset(asset.id);
+                }}
+                className="h-6 px-2 text-[11px] border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100"
+              >
+                <Plug className="w-3 h-3 mr-1" /> Connect
+              </Button>
+            ))}
         </div>
       </div>
     </div>

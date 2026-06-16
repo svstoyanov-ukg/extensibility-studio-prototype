@@ -20,6 +20,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { ConflictBanner } from "./ConflictBanner";
 import {
   Check,
   ChevronLeft,
@@ -29,6 +30,7 @@ import {
   Layers,
   X,
   Info,
+  AlertTriangle,
 } from "lucide-react";
 
 // Goal-language step names replace the technical "Registry / Build / Test".
@@ -250,8 +252,9 @@ function ProgressRail() {
 /* ------------------------------------------------------------------ */
 
 function SelectionSummary() {
-  const { selectedAssets, toggleAsset } = useBuilder();
+  const { selectedAssets, toggleAsset, conflicts } = useBuilder();
   const count = selectedAssets.length;
+  const hasConflict = conflicts.length > 0;
 
   return (
     <Popover>
@@ -259,17 +262,33 @@ function SelectionSummary() {
         <button
           className={cn(
             "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-            count > 0
+            hasConflict
+              ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+              : count > 0
               ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               : "border-slate-200 bg-white text-slate-400"
           )}
         >
-          <Layers className="w-4 h-4 text-[#005151]" />
+          {hasConflict ? (
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+          ) : (
+            <Layers className="w-4 h-4 text-[#005151]" />
+          )}
           {count} building {count === 1 ? "block" : "blocks"}
+          {hasConflict && (
+            <span className="text-xs font-semibold">
+              · {conflicts.length} {conflicts.length === 1 ? "conflict" : "conflicts"}
+            </span>
+          )}
           <ChevronRight className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" side="top" className="w-80 p-0">
+        {hasConflict && (
+          <div className="px-3 pt-3">
+            <ConflictBanner />
+          </div>
+        )}
         <div className="px-4 py-3 border-b border-slate-100">
           <p className="text-sm font-semibold text-slate-900">
             Building blocks in this page
