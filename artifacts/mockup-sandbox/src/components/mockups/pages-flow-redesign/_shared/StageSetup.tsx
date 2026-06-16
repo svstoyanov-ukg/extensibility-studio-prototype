@@ -24,7 +24,7 @@ import {
   ChevronDown,
   Library,
   Check,
-  Info,
+  Eye,
   Building2,
   Blocks,
   Wrench,
@@ -43,7 +43,16 @@ const GROUP_ICONS: Record<BlockGroupKind, typeof Database> = {
 const byId = (id: string) => REGISTRY_ASSETS.find((a) => a.id === id);
 
 export function StageSetup() {
-  const { buildMode } = useBuilder();
+  const { buildMode, setBuildMode } = useBuilder();
+  // Default state shows only the chooser (chat + 2 options). The heavier body
+  // — recommended blocks and the full library — expands once the user picks a
+  // path, so step 1 no longer dumps everything at once.
+  const [expanded, setExpanded] = useState(false);
+
+  const choose = (mode: BuildMode) => {
+    setBuildMode(mode);
+    setExpanded(true);
+  };
 
   return (
     <div className="space-y-8">
@@ -59,15 +68,19 @@ export function StageSetup() {
       </div>
 
       {/* How do you want to build? */}
-      <ModeChooser />
+      <ModeChooser expanded={expanded} onChoose={choose} />
 
-      {/* Conflict warnings (only render when the selection clashes) */}
-      <ConflictBanner />
+      {/* Mode-specific body — only after the user picks a path */}
+      {expanded && (
+        <div className="space-y-8 animate-in fade-in slide-in-from-top-2 duration-300">
+          {/* Conflict warnings (only render when the selection clashes) */}
+          <ConflictBanner />
 
-      {/* Mode-specific body */}
-      {buildMode === "describe" && <DescribeBody />}
-      {buildMode === "blocks" && <BlocksBody />}
-      {buildMode === "scratch" && <ScratchBody />}
+          {buildMode === "describe" && <DescribeBody />}
+          {buildMode === "blocks" && <BlocksBody />}
+          {buildMode === "scratch" && <ScratchBody />}
+        </div>
+      )}
     </div>
   );
 }
@@ -76,34 +89,47 @@ export function StageSetup() {
 /* Entry: choose how to build                                          */
 /* ------------------------------------------------------------------ */
 
-function ModeChooser() {
-  const { buildMode, setBuildMode } = useBuilder();
+function ModeChooser({
+  expanded,
+  onChoose,
+}: {
+  expanded: boolean;
+  onChoose: (mode: BuildMode) => void;
+}) {
+  const { buildMode } = useBuilder();
 
   return (
     <div className="space-y-3">
       {/* Describe — the default, primary path */}
       <DescribeCard
         active={buildMode === "describe"}
-        onActivate={() => setBuildMode("describe")}
+        onActivate={() => onChoose("describe")}
       />
 
       {/* Two alternative paths */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <ModeCard
           active={buildMode === "blocks"}
-          onClick={() => setBuildMode("blocks")}
+          onClick={() => onChoose("blocks")}
           icon={Blocks}
           title="Pick building blocks"
           desc="Start from recommended blocks, then browse the full library."
         />
         <ModeCard
           active={buildMode === "scratch"}
-          onClick={() => setBuildMode("scratch")}
+          onClick={() => onChoose("scratch")}
           icon={Wrench}
           title="Build it myself"
           desc="Start from a blank page and add exactly what you want."
         />
       </div>
+
+      {/* Quiet hint shown only before anything is expanded */}
+      {!expanded && (
+        <p className="text-xs text-slate-400 pt-1">
+          Choose an option above to see your building blocks.
+        </p>
+      )}
     </div>
   );
 }
@@ -412,20 +438,8 @@ function BlockRow({ asset }: { asset: RegistryAsset }) {
         className="mt-0.5"
       />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-slate-900 leading-tight">
-            {plain?.plain ?? asset.name}
-          </span>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              openDetail(asset.id);
-            }}
-            className="text-slate-300 hover:text-[#005151] transition-colors shrink-0"
-            aria-label={`Details about ${plain?.plain ?? asset.name}`}
-          >
-            <Info className="w-3.5 h-3.5" />
-          </button>
+        <div className="text-sm font-medium text-slate-900 leading-tight">
+          {plain?.plain ?? asset.name}
         </div>
         <div className="text-xs text-slate-500 leading-snug mt-0.5">
           {plain?.blurb ?? asset.description}
@@ -456,6 +470,16 @@ function BlockRow({ asset }: { asset: RegistryAsset }) {
             ))}
         </div>
       </div>
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          openDetail(asset.id);
+        }}
+        className="shrink-0 inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-500 hover:text-[#005151] hover:border-[#005151]/30 hover:bg-[#005151]/5 transition-colors mt-0.5"
+        aria-label={`Preview ${plain?.plain ?? asset.name}`}
+      >
+        <Eye className="w-3.5 h-3.5" /> Preview
+      </button>
     </div>
   );
 }

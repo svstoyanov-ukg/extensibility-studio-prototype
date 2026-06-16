@@ -6,9 +6,11 @@ import {
   TYPE_PLAIN,
   assetSource,
   assetLogic,
+  assetResult,
   needsConnection,
   AGENT_VS_WORKFLOW,
   LogicSpec,
+  ResultPreviewSpec,
   RegistryAsset,
 } from "./mockData";
 import {
@@ -16,6 +18,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
+  SheetDescription,
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +37,12 @@ import {
   ArrowRight,
   GitBranch,
   Sparkles,
+  Eye,
+  ChevronDown,
+  CalendarDays,
+  Bell,
+  MapPin,
+  AlertTriangle,
 } from "lucide-react";
 
 export function AssetDetailDrawer() {
@@ -93,9 +102,9 @@ function DrawerBody({
             <SheetTitle className="text-lg font-bold text-slate-900 leading-tight">
               {plainName(asset)}
             </SheetTitle>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <SheetDescription className="text-xs text-slate-500 mt-0.5">
               {TYPE_PLAIN[asset.type]} · {asset.name}
-            </p>
+            </SheetDescription>
           </div>
         </div>
 
@@ -124,6 +133,9 @@ function DrawerBody({
           <SectionLabel>What it does</SectionLabel>
           <p className="text-sm text-slate-700 leading-relaxed">{logic.summary}</p>
         </div>
+
+        {/* Result preview — "what you'll see on the page" */}
+        <ResultPreview spec={assetResult(asset)} />
 
         {/* Per-type logic visualisation */}
         <LogicView logic={logic} />
@@ -172,6 +184,183 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
       {children}
     </p>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Result preview — "what you'll see on the page"                     */
+/* ------------------------------------------------------------------ */
+
+function ResultPreview({ spec }: { spec: ResultPreviewSpec }) {
+  return (
+    <div>
+      <SectionLabel>What you'll see on the page</SectionLabel>
+      {/* Faux app window so it reads as a live result, not a spec */}
+      <div className="rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+        <div className="flex items-center gap-1.5 px-3 py-2 bg-slate-100 border-b border-slate-200">
+          <span className="w-2 h-2 rounded-full bg-slate-300" />
+          <span className="w-2 h-2 rounded-full bg-slate-300" />
+          <span className="w-2 h-2 rounded-full bg-slate-300" />
+          <span className="ml-1.5 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
+            <Eye className="w-3 h-3" /> Preview
+          </span>
+        </div>
+        <div className="bg-gradient-to-b from-slate-50 to-white p-4">
+          <ResultBody spec={spec} />
+        </div>
+      </div>
+      <p className="text-xs text-slate-500 mt-2 leading-relaxed">{spec.caption}</p>
+    </div>
+  );
+}
+
+function ResultBody({ spec }: { spec: ResultPreviewSpec }) {
+  if (spec.kind === "form") {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="text-sm font-semibold text-slate-900 mb-3">{spec.title}</div>
+        <div className="space-y-2.5">
+          {spec.fields.map((f, i) => (
+            <div key={i}>
+              <div className="text-[11px] font-medium text-slate-500 mb-1">{f.label}</div>
+              <div className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-sm text-slate-700">
+                <span className="truncate">{f.value}</span>
+                {f.control === "select" && (
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                )}
+                {f.control === "date" && (
+                  <CalendarDays className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        {spec.submit && (
+          <div className="mt-3 rounded-md bg-[#005151] px-3 py-1.5 text-center text-xs font-semibold text-white">
+            {spec.submit}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (spec.kind === "stat") {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="text-sm font-semibold text-slate-900 mb-3">{spec.title}</div>
+        <div className="grid grid-cols-3 gap-2">
+          {spec.stats.map((s, i) => (
+            <div
+              key={i}
+              className="rounded-md border border-slate-100 bg-slate-50 px-2 py-2 text-center"
+            >
+              <div className="text-lg font-bold text-[#005151] leading-none">{s.value}</div>
+              {s.hint && (
+                <div className="text-[10px] text-slate-400 mt-0.5">{s.hint}</div>
+              )}
+              <div className="text-[11px] font-medium text-slate-600 mt-1">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (spec.kind === "alert") {
+    const tone = {
+      error: { box: "border-red-200 bg-red-50", icon: "text-red-500", title: "text-red-800", body: "text-red-700" },
+      success: { box: "border-emerald-200 bg-emerald-50", icon: "text-emerald-500", title: "text-emerald-800", body: "text-emerald-700" },
+      info: { box: "border-sky-200 bg-sky-50", icon: "text-sky-500", title: "text-sky-800", body: "text-sky-700" },
+    }[spec.tone];
+    const Icon = spec.tone === "success" ? Check : spec.tone === "info" ? Sparkles : AlertTriangle;
+    return (
+      <div className={cn("flex items-start gap-2.5 rounded-lg border p-3 shadow-sm", tone.box)}>
+        <Icon className={cn("w-4 h-4 mt-0.5 shrink-0", tone.icon)} />
+        <div className="min-w-0">
+          <div className={cn("text-sm font-semibold leading-tight", tone.title)}>{spec.title}</div>
+          <div className={cn("text-xs mt-0.5 leading-relaxed", tone.body)}>{spec.body}</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (spec.kind === "timeline") {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="text-sm font-semibold text-slate-900 mb-3">{spec.title}</div>
+        <div className="flex items-center">
+          {spec.steps.map((step, i) => (
+            <div key={i} className="flex items-center flex-1 last:flex-none">
+              <div className="flex flex-col items-center gap-1.5">
+                <span
+                  className={cn(
+                    "w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold",
+                    step.state === "done"
+                      ? "bg-[#005151] text-white"
+                      : step.state === "current"
+                      ? "bg-[#005151]/10 text-[#005151] ring-2 ring-[#005151]/30"
+                      : "bg-slate-100 text-slate-400 border border-slate-200"
+                  )}
+                >
+                  {step.state === "done" ? <Check className="w-3.5 h-3.5" /> : i + 1}
+                </span>
+                <span
+                  className={cn(
+                    "text-[10px] font-medium text-center leading-tight whitespace-nowrap",
+                    step.state === "todo" ? "text-slate-400" : "text-slate-700"
+                  )}
+                >
+                  {step.label}
+                </span>
+              </div>
+              {i < spec.steps.length - 1 && (
+                <div
+                  className={cn(
+                    "h-px flex-1 mx-1 -mt-4",
+                    step.state === "done" ? "bg-[#005151]" : "bg-slate-200"
+                  )}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (spec.kind === "identity") {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="text-sm font-semibold text-slate-900 mb-3">{spec.title}</div>
+        <div className="space-y-2">
+          {spec.people.map((p, i) => (
+            <div key={i} className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-[#005151]/10 flex items-center justify-center text-xs font-semibold text-[#005151] shrink-0">
+                {p.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium text-slate-800 leading-tight truncate">{p.name}</div>
+                <div className="text-[11px] text-slate-500 leading-tight truncate">{p.role}</div>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 shrink-0">
+                <MapPin className="w-3 h-3" /> {p.meta}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // notice
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-sm">
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 mb-2">
+        <Bell className="w-3.5 h-3.5" /> {spec.channel}
+      </div>
+      <div className="text-sm font-semibold text-slate-900 leading-tight">{spec.title}</div>
+      <div className="text-xs text-slate-600 mt-1 leading-relaxed">{spec.body}</div>
+    </div>
   );
 }
 

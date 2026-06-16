@@ -263,6 +263,219 @@ export function assetLogic(asset: RegistryAsset): LogicSpec {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Redesign · Result preview ("what you'll see on the page")
+// A small, concrete picture of what each block produces once it's on the page,
+// so users can preview the outcome — not just the description — before adding.
+// ---------------------------------------------------------------------------
+
+export type ResultPreviewSpec =
+  | {
+      kind: "form";
+      caption: string;
+      title: string;
+      fields: { label: string; value: string; control: "text" | "select" | "date" }[];
+      submit?: string;
+    }
+  | {
+      kind: "stat";
+      caption: string;
+      title: string;
+      stats: { label: string; value: string; hint?: string }[];
+    }
+  | { kind: "alert"; caption: string; tone: "error" | "success" | "info"; title: string; body: string }
+  | {
+      kind: "timeline";
+      caption: string;
+      title: string;
+      steps: { label: string; state: "done" | "current" | "todo" }[];
+    }
+  | {
+      kind: "identity";
+      caption: string;
+      title: string;
+      people: { name: string; role: string; meta: string }[];
+    }
+  | { kind: "notice"; caption: string; channel: string; title: string; body: string };
+
+export const ASSET_RESULT: Record<string, ResultPreviewSpec> = {
+  "pto-request": {
+    kind: "form",
+    caption: "Employees fill out and submit this form on the page.",
+    title: "Request time off",
+    fields: [
+      { label: "Leave type", value: "Vacation", control: "select" },
+      { label: "Dates", value: "Jun 20 – Jun 22, 2026", control: "date" },
+      { label: "Days", value: "3", control: "text" },
+    ],
+    submit: "Submit request",
+  },
+  "pto-balance": {
+    kind: "stat",
+    caption: "A balance summary your team sees before requesting.",
+    title: "Your time-off balance",
+    stats: [
+      { label: "Accrued", value: "18", hint: "days" },
+      { label: "Used", value: "6", hint: "days" },
+      { label: "Remaining", value: "12", hint: "days" },
+    ],
+  },
+  "validate-pto-request": {
+    kind: "alert",
+    caption: "Requests over balance are blocked with a clear message.",
+    tone: "error",
+    title: "Over your balance",
+    body: "You requested 12 days but only have 8 remaining. Adjust the dates to continue.",
+  },
+  "get-allowed-pto-types": {
+    kind: "form",
+    caption: "Only the leave types this person can take appear.",
+    title: "Leave type",
+    fields: [
+      { label: "Available to you", value: "Vacation · Sick · Personal", control: "select" },
+    ],
+  },
+  "people-persons-api": {
+    kind: "identity",
+    caption: "Names, managers, and locations load in automatically.",
+    title: "From your directory",
+    people: [
+      { name: "Alex Rivera", role: "Software Engineer", meta: "Austin, TX" },
+      { name: "Priya Shah", role: "Engineering Manager", meta: "Manager" },
+    ],
+  },
+  "timekeeping-api": {
+    kind: "stat",
+    caption: "Live worked hours appear alongside the request.",
+    title: "This week",
+    stats: [
+      { label: "Worked", value: "38.5", hint: "hrs" },
+      { label: "Scheduled", value: "40", hint: "hrs" },
+      { label: "Exceptions", value: "1", hint: "flag" },
+    ],
+  },
+  "pto-approval-process": {
+    kind: "timeline",
+    caption: "Each request moves through this status on the page.",
+    title: "Request status",
+    steps: [
+      { label: "Submitted", state: "done" },
+      { label: "Manager review", state: "current" },
+      { label: "Decision", state: "todo" },
+    ],
+  },
+  "pto-notify-manager": {
+    kind: "notice",
+    caption: "The manager gets a notification like this.",
+    channel: "Manager inbox",
+    title: "New time-off request",
+    body: "Alex Rivera requested 3 days (Jun 20 – 22). Review when you have a moment.",
+  },
+};
+
+// Falls back to a representative preview by type so every block shows a concrete
+// "what you'll see" picture, even without a hand-written one.
+export function assetResult(asset: RegistryAsset): ResultPreviewSpec {
+  const explicit = ASSET_RESULT[asset.id];
+  if (explicit) return explicit;
+  const name = plainName(asset);
+  switch (asset.type) {
+    case "Data Model":
+      return {
+        kind: "stat",
+        caption: "Shows up as records and summaries on your page.",
+        title: name,
+        stats: [
+          { label: "Records", value: "128" },
+          { label: "Updated", value: "Today" },
+        ],
+      };
+    case "Rule":
+      return {
+        kind: "alert",
+        caption: "Guides people with an inline message when the rule applies.",
+        tone: "info",
+        title: name,
+        body: plainBlurb(asset),
+      };
+    case "API":
+    case "MCP Server":
+      return {
+        kind: "identity",
+        caption: "Brings live data from the connected system onto the page.",
+        title: `From ${assetSource(asset).product}`,
+        people: [{ name: "Live record", role: plainBlurb(asset), meta: "Synced" }],
+      };
+    case "Workflow":
+      return {
+        kind: "timeline",
+        caption: "Runs these steps automatically once it's on the page.",
+        title: name,
+        steps: [
+          { label: "Start", state: "done" },
+          { label: "Run", state: "current" },
+          { label: "Done", state: "todo" },
+        ],
+      };
+    case "AI Agent":
+      return {
+        kind: "notice",
+        caption: "Adds an assistant that responds in context.",
+        channel: "Assistant",
+        title: name,
+        body: plainBlurb(asset),
+      };
+    default:
+      return {
+        kind: "notice",
+        caption: "Reacts to activity on the page.",
+        channel: "Event",
+        title: name,
+        body: plainBlurb(asset),
+      };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Redesign · Purpose grouping
+// Groups blocks by the job they do (plain language) so the library reads as a
+// few scannable sections instead of one long, flat list.
+// ---------------------------------------------------------------------------
+
+export type BlockPurpose = "data" | "rules" | "connect" | "automate" | "ai";
+
+export const PURPOSE_META: Record<
+  BlockPurpose,
+  { title: string; subtitle: string }
+> = {
+  data: { title: "Store information", subtitle: "Data your page keeps and shows" },
+  rules: { title: "Apply your rules", subtitle: "Policies enforced automatically" },
+  connect: { title: "Connect to UKG", subtitle: "Live data from systems you use" },
+  automate: { title: "Automate the steps", subtitle: "What happens after submit" },
+  ai: { title: "Add AI assistance", subtitle: "Assistants that help in context" },
+};
+
+export const PURPOSE_ORDER: BlockPurpose[] = ["data", "rules", "connect", "automate", "ai"];
+
+export function assetPurpose(asset: RegistryAsset): BlockPurpose {
+  switch (asset.type) {
+    case "Data Model":
+      return "data";
+    case "Rule":
+      return "rules";
+    case "API":
+    case "MCP Server":
+      return "connect";
+    case "AI Agent":
+      return "ai";
+    case "Workflow":
+    case "Trigger":
+    case "Action":
+    default:
+      return "automate";
+  }
+}
+
 // Short explainer that disambiguates the two most-confused block types.
 export const AGENT_VS_WORKFLOW: {
   workflow: { title: string; body: string };
