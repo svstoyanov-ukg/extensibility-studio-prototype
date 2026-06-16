@@ -1,1 +1,2 @@
 - [Artifact port detection failure](artifact-port-detection.md) — mid-session createArtifact web artifacts fail workflow port detection though vite opens the port; only a Repl restart re-instruments ports.
+- [Mockup subtree extraction](mockup-subtree-extraction.md) — extract a multi-screen flow by cp-ing real source into a group `_shared/` subfolder + sed import rewires, not hand-rebuilding.
