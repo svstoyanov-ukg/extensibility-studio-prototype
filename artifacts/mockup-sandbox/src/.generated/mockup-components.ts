@@ -5,6 +5,7 @@ export const modules: ModuleMap = {
   "./components/mockups/pages-explore/LifecycleBoard.tsx": () => import("../components/mockups/pages-explore/LifecycleBoard.tsx"),
   "./components/mockups/pages-explore/VisualGallery.tsx": () => import("../components/mockups/pages-explore/VisualGallery.tsx"),
   "./components/mockups/pages-explore/VisualSitemap.tsx": () => import("../components/mockups/pages-explore/VisualSitemap.tsx"),
+  "./components/mockups/pages-flow/PagesFlow.tsx": () => import("../components/mockups/pages-flow/PagesFlow.tsx"),
   "./components/mockups/pages-flow-redesign/PagesFlowRedesign.tsx": () => import("../components/mockups/pages-flow-redesign/PagesFlowRedesign.tsx"),
-  "./components/mockups/pages-flow/PagesFlow.tsx": () => import("../components/mockups/pages-flow/PagesFlow.tsx")
+  "./components/mockups/pages-unified/PagesUnified.tsx": () => import("../components/mockups/pages-unified/PagesUnified.tsx")
 };
