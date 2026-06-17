@@ -70,7 +70,11 @@ export function StageSetup() {
       </div>
 
       {/* How do you want to build? */}
-      <ModeChooser expanded={expanded} onChoose={choose} />
+      <ModeChooser
+        expanded={expanded}
+        onChoose={choose}
+        onCollapse={() => setExpanded(false)}
+      />
 
       {/* Mode-specific body — only after the user picks a path */}
       {expanded && (
@@ -94,32 +98,40 @@ export function StageSetup() {
 function ModeChooser({
   expanded,
   onChoose,
+  onCollapse,
 }: {
   expanded: boolean;
   onChoose: (mode: BuildMode) => void;
+  onCollapse: () => void;
 }) {
   const { buildMode } = useBuilder();
+
+  // A card only reads as "selected" while its body is expanded. Clicking an
+  // already-active card collapses it, hiding the content below.
+  const describeActive = expanded && buildMode === "describe";
+  const blocksActive = expanded && buildMode === "blocks";
+  const scratchActive = expanded && buildMode === "scratch";
 
   return (
     <div className="space-y-3">
       {/* Describe — the default, primary path */}
       <DescribeCard
-        active={buildMode === "describe"}
+        active={describeActive}
         onActivate={() => onChoose("describe")}
       />
 
       {/* Two alternative paths */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <ModeCard
-          active={buildMode === "blocks"}
-          onClick={() => onChoose("blocks")}
+          active={blocksActive}
+          onClick={() => (blocksActive ? onCollapse() : onChoose("blocks"))}
           icon={Blocks}
           title="Pick building blocks"
           desc="Start from recommended blocks, then browse the full library."
         />
         <ModeCard
-          active={buildMode === "scratch"}
-          onClick={() => onChoose("scratch")}
+          active={scratchActive}
+          onClick={() => (scratchActive ? onCollapse() : onChoose("scratch"))}
           icon={Wrench}
           title="Build it myself"
           desc="Start from a blank page and add exactly what you want."
@@ -143,7 +155,7 @@ function DescribeCard({
   active: boolean;
   onActivate: () => void;
 }) {
-  const { goal, setGoal } = useBuilder();
+  const { goal, setGoal, setCurrentStage } = useBuilder();
   return (
     <div
       onClick={onActivate}
@@ -176,26 +188,39 @@ function DescribeCard({
         className="border-0 shadow-none focus-visible:ring-0 text-base px-5 py-3 resize-none"
         placeholder="Describe the page you have in mind…"
       />
-      <div className="flex flex-wrap items-center gap-2 px-5 pb-4">
-        <span className="text-xs text-slate-400">Try:</span>
-        {GOAL_EXAMPLES.map((ex) => (
-          <button
-            key={ex}
-            onClick={(e) => {
-              e.stopPropagation();
-              setGoal(ex);
-              onActivate();
-            }}
-            className={cn(
-              "text-xs px-2.5 py-1 rounded-full border transition-colors",
-              goal === ex
-                ? "border-[#005151] bg-[#005151]/8 text-[#005151]"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            )}
-          >
-            {ex}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-end justify-between gap-3 px-5 pb-4">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="text-xs text-slate-400">Try:</span>
+          {GOAL_EXAMPLES.map((ex) => (
+            <button
+              key={ex}
+              onClick={(e) => {
+                e.stopPropagation();
+                setGoal(ex);
+                onActivate();
+              }}
+              className={cn(
+                "text-xs px-2.5 py-1 rounded-full border transition-colors",
+                goal === ex
+                  ? "border-[#005151] bg-[#005151]/8 text-[#005151]"
+                  : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              )}
+            >
+              {ex}
+            </button>
+          ))}
+        </div>
+        <Button
+          onClick={(e) => {
+            e.stopPropagation();
+            onActivate();
+            setCurrentStage(2);
+          }}
+          disabled={!goal.trim()}
+          className="shrink-0 bg-[#005151] hover:bg-[#003d3d] disabled:opacity-50"
+        >
+          <Sparkles className="w-4 h-4 mr-1.5" /> Build it for me
+        </Button>
       </div>
     </div>
   );
