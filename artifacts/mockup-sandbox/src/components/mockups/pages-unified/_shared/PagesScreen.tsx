@@ -9,11 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import {
-  Sparkles,
-  Bot,
   FileText,
-  LayoutDashboard,
-  BookOpen,
   Plus,
   Search,
   BarChart3,
@@ -166,109 +162,6 @@ const STATUS_COLOR: Record<PageStatus, string> = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Goal-first hero (from the Goal Launcher), wired to the builder       */
-/* ------------------------------------------------------------------ */
-
-const TEMPLATES: { icon: typeof FileText; title: string; desc: string; goal: string }[] = [
-  {
-    icon: FileText,
-    title: "Collect a request",
-    desc: "Forms with approval routing",
-    goal: "A form that lets employees submit a request and routes it to the right person for approval.",
-  },
-  {
-    icon: LayoutDashboard,
-    title: "Show a dashboard",
-    desc: "Metrics and data views",
-    goal: "A dashboard that shows key metrics and live data views for the team.",
-  },
-  {
-    icon: BookOpen,
-    title: "Share knowledge",
-    desc: "Policies and static content",
-    goal: "A page that shares policies and reference content people can read and search.",
-  },
-];
-
-function GoalHero() {
-  const { openBuilder } = useBuilder();
-  const [composer, setComposer] = useState("");
-
-  const submit = () => openBuilder(composer.trim() || undefined);
-
-  return (
-    <section className="space-y-6 text-center">
-      <div className="space-y-2">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-[#003d3d]">
-          What do you want to build?
-        </h1>
-        <p className="text-base text-slate-500 max-w-xl mx-auto">
-          Describe your goal, or start with a common template. We'll set up the
-          page and take you straight to configuring it.
-        </p>
-      </div>
-
-      {/* Chat composer — clicking/submitting opens the builder's setup step */}
-      <div className="max-w-2xl mx-auto relative group">
-        <div className="absolute inset-0 bg-gradient-to-r from-[#005151]/15 to-[#E5FF1E]/20 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-        <div className="relative bg-white rounded-2xl shadow-sm border border-slate-200 p-2 flex items-center focus-within:ring-2 focus-within:ring-[#005151] focus-within:border-transparent transition-all">
-          <Bot className="w-6 h-6 text-[#005151] ml-3 shrink-0" />
-          <input
-            type="text"
-            value={composer}
-            onChange={(e) => setComposer(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                submit();
-              }
-            }}
-            placeholder="e.g., 'A form to let employees request new equipment'"
-            className="flex-1 min-w-0 bg-transparent border-none outline-none focus:ring-0 text-base px-3 py-3 placeholder:text-slate-400"
-          />
-          <Button
-            onClick={submit}
-            className="bg-[#005151] hover:bg-[#003d3d] text-white rounded-xl px-5 h-11 shrink-0"
-          >
-            <Sparkles className="w-4 h-4 mr-2" />
-            Generate
-          </Button>
-        </div>
-      </div>
-
-      {/* Template starters — each opens the builder pre-seeded with a goal */}
-      <div className="pt-2">
-        <p className="text-xs font-medium text-slate-400 uppercase tracking-wider mb-3">
-          Or start from a template
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">
-          {TEMPLATES.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.title}
-                onClick={() => openBuilder(t.goal)}
-                className="flex items-start gap-3 p-4 rounded-xl border border-slate-200 bg-white hover:border-[#005151]/50 hover:shadow-md transition-all group/card"
-              >
-                <div className="p-2.5 rounded-lg bg-[#005151]/10 text-[#005151] group-hover/card:bg-[#005151] group-hover/card:text-white transition-colors shrink-0">
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-slate-900 group-hover/card:text-[#003d3d]">
-                    {t.title}
-                  </h3>
-                  <p className="text-sm text-slate-500 mt-0.5">{t.desc}</p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Visual gallery of existing pages (cards) → open the detail view      */
 /* ------------------------------------------------------------------ */
 
@@ -376,12 +269,9 @@ export function PagesScreen() {
   );
 
   return (
-    <div className="space-y-10">
-      {/* Goal-first launcher */}
-      <GoalHero />
-
+    <div className="space-y-6">
       {/* Existing pages, as a visual gallery */}
-      <section className="space-y-4 pt-8 border-t border-slate-200">
+      <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-slate-900 tracking-tight">Your pages</h2>
